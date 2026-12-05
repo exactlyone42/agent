@@ -22,3 +22,7 @@
 ## M3 驗收怎麼寫
 
 M3 的驗收看「相對 HEAD 有沒有新退化」，不看漏抓總數。目前結果：沒有新退化，但 `cargo xtask all` 的變異步驟仍因上述既有債務失敗，所以不得寫成 `cargo xtask all` 通過。
+
+## 2026-12-06 移除人工批准時的比對
+
+改動前版本（be8ce3b）只跑 `agent`、`approval`、`cli` 三個套件的測試，177 個改法漏抓 24 個，清單在 `.runtime/base-mutants-scoped/mutants.out/missed.txt`。比對時不可帶 `xtask` 的測試：它會因為程式檔被改動而失敗，讓漏抓看起來像抓到。

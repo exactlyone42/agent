@@ -23,7 +23,7 @@ fn source_replaced_after_precheck_is_rejected() {
                 "input": source,
                 "output": folder.join("output"),
                 "prompt": "work",
-                "allow_read": true
+                "allowed_tools": ["read_input"]
             }
         });
         std::fs::write(&task, request.to_string()).unwrap();

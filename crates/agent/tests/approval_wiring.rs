@@ -1,7 +1,7 @@
 use agent_harness::ToolCall;
 use agent_harness_approval::{ApprovalStore, Policy};
 use agent_platform_agent::{
-    store::{APPROVAL_TTL_SECONDS, ApprovalMode, TOOL_CALL_LIMIT, TaskSpec, TaskStore},
+    store::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT, TaskSpec, TaskStore},
     task::FileTask,
     task_approval::TaskApprovals,
 };
@@ -16,7 +16,7 @@ fn gate_defaults_match_store_limits() {
     let policy = Policy::default();
     assert_eq!(policy.max_calls, TOOL_CALL_LIMIT as usize);
     assert_eq!(
-        policy.approval_wait,
+        policy.claim_wait,
         Duration::from_secs(APPROVAL_TTL_SECONDS as u64)
     );
 }
@@ -32,13 +32,11 @@ fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::E
             input: workspace.join("input"),
             output: workspace.join("output"),
             expected: None,
-            allow_read: true,
-            allow_write: true,
+            allowed_tools: vec!["read_input".into(), "write_output".into()],
         },
         workspace,
         endpoint: "http://127.0.0.1:1/v1".into(),
         model: "fixture-model".into(),
-        approval_mode: ApprovalMode::Manual,
     })?;
     let store = Arc::new(Mutex::new(store));
     let approvals = TaskApprovals::new(store.clone(), id.clone());

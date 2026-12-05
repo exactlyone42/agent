@@ -294,8 +294,8 @@ impl TaskStore {
         let seq: Option<i64> = transaction.query_row(
             &format!("UPDATE tasks SET recorded_state = ?1, last_seq = last_seq + 1, artifact_created = ?4,
              updated_at = {TIMESTAMP_NOW}
-             WHERE task_id = ?2 AND recorded_state IN (?5,?6) AND generation = ?3 RETURNING last_seq"),
-            params![state, task_id, expected_generation, artifact_created, TaskState::Running, TaskState::WaitingApproval], |r| r.get(0),
+             WHERE task_id = ?2 AND recorded_state = ?5 AND generation = ?3 RETURNING last_seq"),
+            params![state, task_id, expected_generation, artifact_created, TaskState::Running], |r| r.get(0),
         ).optional()?;
         let Some(seq) = seq else {
             return Err(Self::missing_cause(&transaction, task_id)?);

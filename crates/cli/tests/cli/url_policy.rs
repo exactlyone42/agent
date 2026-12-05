@@ -21,7 +21,7 @@ fn request(endpoint: &str) -> Value {
             "input": "missing.txt",
             "output": "output.txt",
             "prompt": "work",
-            "allow_read": true
+            "allowed_tools": ["read_input"]
         }
     })
 }

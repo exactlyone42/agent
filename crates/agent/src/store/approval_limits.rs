@@ -2,7 +2,6 @@ use crate::prelude::*;
 
 pub const APPROVAL_TTL_SECONDS: i64 = 120;
 pub const TOOL_CALL_LIMIT: i64 = 64;
-pub const APPROVAL_LIST_LIMIT: i64 = 100;
 pub(crate) const CALL_ID_LIMIT: usize = 256;
 pub(crate) const MAX_ESCAPED_BYTES_PER_CHAR: usize = 6;
 pub(crate) const ARGS_ENVELOPE_BYTES: usize = 1024;

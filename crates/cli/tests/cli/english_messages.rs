@@ -4,7 +4,7 @@ use crate::run_each::run_each;
 #[test]
 fn english_users_get_no_chinese_text() {
     let cases: [(&[&str], Option<&str>, &str); 3] = [
-        (&["approve", "missing", "0"], None, "positive integer"),
+        (&["help", "extra"], None, "allowed_tools"),
         (&["status", "missing"], Some(""), "must not be empty"),
         (&["events", "missing", "x"], None, "must be an integer"),
     ];

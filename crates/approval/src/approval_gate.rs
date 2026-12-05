@@ -7,7 +7,7 @@ use std::{
     ops::ControlFlow,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
 };
 use tokio::time::{Instant, sleep};
@@ -17,7 +17,6 @@ pub struct ApprovalGate<S> {
     cancellation: CancellationToken,
     policy: Policy,
     messages: Arc<Messages>,
-    denied: Arc<AtomicBool>,
     calls: Arc<AtomicUsize>,
 }
 
@@ -28,7 +27,6 @@ impl<S> Clone for ApprovalGate<S> {
             cancellation: self.cancellation.clone(),
             policy: self.policy.clone(),
             messages: self.messages.clone(),
-            denied: self.denied.clone(),
             calls: self.calls.clone(),
         }
     }
@@ -46,22 +44,12 @@ impl<S: ApprovalStore> ApprovalGate<S> {
             cancellation,
             policy,
             messages: Arc::new(messages),
-            denied: Arc::new(AtomicBool::new(false)),
             calls: Arc::new(AtomicUsize::new(0)),
         }
     }
 
-    pub fn was_denied(&self) -> bool {
-        self.denied.load(Ordering::SeqCst)
-    }
-
     fn stop(&self, why: &str) -> DispatchAction {
         DispatchAction::Stop(why.to_owned())
-    }
-
-    fn deny_and_stop(&self, why: &str) -> DispatchAction {
-        self.denied.store(true, Ordering::SeqCst);
-        self.stop(why)
     }
 
     fn admit(&self) -> Option<DispatchAction> {
@@ -94,18 +82,12 @@ impl<S: ApprovalStore> ApprovalGate<S> {
         if self.cancellation.is_cancelled() {
             return ControlFlow::Break(self.stop(&messages.cancelled));
         }
-        if Instant::now() >= deadline {
-            return ControlFlow::Break(self.deny_and_stop(&messages.approval_timeout));
-        }
         match self.store.claim(prepared) {
             Ok(Claim::Granted) => ControlFlow::Break(DispatchAction::Proceed),
-            Ok(Claim::Denied) if self.policy.manual => {
-                ControlFlow::Break(self.deny_and_stop(&messages.approval_denied))
-            }
             Ok(Claim::Denied) => {
                 ControlFlow::Break(DispatchAction::Skip(messages.not_authorized.clone()))
             }
-            Ok(Claim::Pending) | Err(Fault::Busy) => ControlFlow::Continue(()),
+            Err(Fault::Busy) if Instant::now() < deadline => ControlFlow::Continue(()),
             Err(_) => ControlFlow::Break(self.stop(&messages.claim_failed)),
         }
     }
@@ -149,7 +131,7 @@ impl<S: ApprovalStore> Hook for ApprovalGate<S> {
             Ok(prepared) => prepared,
             Err(action) => return action,
         };
-        let deadline = Instant::now() + self.policy.approval_wait;
+        let deadline = Instant::now() + self.policy.claim_wait;
         loop {
             match self.poll(&prepared, deadline) {
                 ControlFlow::Break(action) => return action,

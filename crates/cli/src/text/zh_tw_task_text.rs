@@ -2,7 +2,6 @@ use crate::prelude::*;
 
 pub fn zh_tw_task_text(error: &TaskError) -> &'static str {
     match error {
-        TaskError::ApprovalDenied => "工具未獲批准或批准已失效；請查詢批准紀錄",
         TaskError::Cancelled { .. } => "任務已停止；若已建立成果，請核對後再接續",
         TaskError::InvalidTask => "任務內容不符合長度限制",
         TaskError::InvalidInput => "來源必須是大小在限制內的一般檔案",

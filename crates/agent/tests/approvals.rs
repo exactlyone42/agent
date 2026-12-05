@@ -1,11 +1,11 @@
 use agent_platform_agent::{
-    store::{ApprovalMode, Claim, StoreError, TaskSpec, TaskStore},
+    store::{Claim, StoreError, TaskSpec, TaskStore},
     task::{FILE_LIMIT, FileTask, TaskError},
 };
 use rusqlite::Connection;
 use std::path::PathBuf;
 
-fn spec(mode: ApprovalMode, allowed: bool) -> TaskSpec {
+fn spec(tools: &[&str]) -> TaskSpec {
     let workspace = std::env::temp_dir();
     TaskSpec {
         task: FileTask {
@@ -13,13 +13,11 @@ fn spec(mode: ApprovalMode, allowed: bool) -> TaskSpec {
             input: workspace.join("input"),
             output: workspace.join("output"),
             expected: Some("result".into()),
-            allow_read: allowed,
-            allow_write: allowed,
+            allowed_tools: tools.iter().map(|tool| tool.to_string()).collect(),
         },
         workspace,
         endpoint: "http://127.0.0.1:1/v1".into(),
         model: "fixture-model".into(),
-        approval_mode: mode,
     }
 }
 
@@ -27,20 +25,52 @@ fn path() -> PathBuf {
     std::env::temp_dir().join(format!("agent-approval-{}.sqlite3", uuid::Uuid::new_v4()))
 }
 
+const BOTH: &[&str] = &["read_input", "write_output"];
+
+fn records(path: &PathBuf) -> Result<Vec<(String, String, i64)>, rusqlite::Error> {
+    let connection = Connection::open(path)?;
+    let mut statement = connection.prepare(
+        "SELECT a.status,i.status,a.uses_remaining FROM approvals a JOIN tool_intents i ON i.intent_id=a.intent_id",
+    )?;
+    statement
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect()
+}
+
+#[test]
+fn only_listed_tools_can_be_claimed() -> Result<(), Box<dyn std::error::Error>> {
+    for (tools, read, write) in [
+        (&[][..], Claim::Denied, Claim::Denied),
+        (&["read_input"][..], Claim::Granted, Claim::Denied),
+        (&["write_output"][..], Claim::Denied, Claim::Granted),
+        (
+            &["Write_Output", "unknown"][..],
+            Claim::Denied,
+            Claim::Denied,
+        ),
+    ] {
+        let path = path();
+        let mut store = TaskStore::open(&path)?;
+        let (id, _) = store.start_spec(&spec(tools))?;
+        let prepared = store.prepare_intent(&id, 0, "call-1", "read_input", "{}")?;
+        assert_eq!(store.claim(&prepared)?, read, "{tools:?}");
+        let prepared =
+            store.prepare_intent(&id, 1, "call-2", "write_output", r#"{"content":"x"}"#)?;
+        assert_eq!(store.claim(&prepared)?, write, "{tools:?}");
+        drop(store);
+        std::fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
 #[test]
 fn approval_is_bound_to_revision_call_arguments_and_one_use()
 -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Manual, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     let mut prepared =
         store.prepare_intent(&id, 0, "call-1", "write_output", r#"{"content":"result"}"#)?;
-    assert_eq!(store.status(&id)?.recorded_state, "waiting_approval");
-    assert_eq!(store.claim(&prepared)?, Claim::Pending);
-    assert!(store.decide(&prepared.approval_id, 2, true).is_err());
-    assert_eq!(store.claim(&prepared)?, Claim::Pending);
-    store.decide(&prepared.approval_id, 1, true)?;
-    assert!(store.decide(&prepared.approval_id, 1, true).is_err());
     let original = prepared.args_hash.clone();
     prepared.args_hash = "other arguments".into();
     assert!(store.claim(&prepared).is_err());
@@ -53,8 +83,7 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
     prepared.call_id = "call-1".into();
     assert_eq!(store.claim(&prepared)?, Claim::Granted);
     assert_eq!(store.claim(&prepared)?, Claim::Denied);
-    assert_eq!(store.approvals(&id)?[0].uses_remaining, 0);
-    assert!(store.decide(&prepared.approval_id, 1, false).is_err());
+    assert_eq!(records(&path)?[0].2, 0);
     store.receipt(&id, 0, "call-1", true)?;
     assert!(store.receipt(&id, 0, "call-1", true).is_err());
     assert!(
@@ -70,7 +99,6 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
             .collect::<Vec<_>>(),
         vec![
             "started",
-            "approval_requested",
             "approval_granted",
             "tool_dispatched",
             "tool_succeeded"
@@ -78,7 +106,7 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
     );
     assert_eq!(
         events.iter().map(|e| e.seq).collect::<Vec<_>>(),
-        vec![1, 2, 3, 4, 5]
+        vec![1, 2, 3, 4]
     );
     drop(store);
     std::fs::remove_file(path)?;
@@ -88,9 +116,7 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
 #[test]
 fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn std::error::Error>> {
     for case in [
-        "denied",
         "expired",
-        "revoked",
         "revoked_status",
         "policy_denied",
         "cancelled",
@@ -100,22 +126,20 @@ fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn s
     ] {
         let path = path();
         let mut store = TaskStore::open(&path)?;
-        let (id, _) = store.start_spec(&spec(ApprovalMode::Manual, case != "policy_denied"))?;
+        let tools = if case == "policy_denied" {
+            &["read_input"][..]
+        } else {
+            BOTH
+        };
+        let (id, _) = store.start_spec(&spec(tools))?;
         let prepared =
             store.prepare_intent(&id, 0, "call-1", "write_output", r#"{"content":"result"}"#)?;
         let connection = Connection::open(&path)?;
         match case {
-            "denied" => store.decide(&prepared.approval_id, 1, false)?,
             "expired" => {
                 connection.execute("UPDATE approvals SET expires_at=0", [])?;
-                assert!(store.decide(&prepared.approval_id, 1, true).is_err());
-            }
-            "revoked" => {
-                store.decide(&prepared.approval_id, 1, true)?;
-                store.decide(&prepared.approval_id, 1, false)?;
             }
             "revoked_status" => {
-                store.decide(&prepared.approval_id, 1, true)?;
                 connection.execute("UPDATE approvals SET status='revoked'", [])?;
             }
             "cancelled" => {
@@ -127,29 +151,23 @@ fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn s
                         artifact_created: false,
                     }),
                 )?;
-                assert!(store.decide(&prepared.approval_id, 1, true).is_err());
             }
             "spec_changed" => {
-                store.decide(&prepared.approval_id, 1, true)?;
                 connection.execute("UPDATE task_specs SET spec_revision=2", [])?;
             }
             "policy_changed" => {
-                store.decide(&prepared.approval_id, 1, true)?;
                 connection.execute("UPDATE task_specs SET policy_revision=2", [])?;
             }
             "generation_changed" => {
-                store.decide(&prepared.approval_id, 1, true)?;
                 connection.execute("UPDATE tasks SET generation=2", [])?;
             }
-            _ => {
-                assert!(store.decide(&prepared.approval_id, 1, true).is_err());
-            }
+            _ => {}
         }
         assert!(
-            !matches!(store.claim(&prepared), Ok(Claim::Granted | Claim::Pending)),
+            !matches!(store.claim(&prepared), Ok(Claim::Granted)),
             "{case}"
         );
-        if matches!(case, "denied" | "expired" | "revoked" | "revoked_status") {
+        if matches!(case, "policy_denied" | "expired" | "revoked_status") {
             assert!(
                 matches!(store.claim(&prepared), Ok(Claim::Denied)),
                 "{case}"
@@ -172,7 +190,7 @@ fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn s
 fn intent_and_approval_claim_roll_back_together() -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Preapproved, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     let prepared = store.prepare_intent(&id, 0, "call-1", "read_input", "{}")?;
     let connection = Connection::open(&path)?;
     connection.execute_batch("CREATE TRIGGER reject_dispatch BEFORE INSERT ON events WHEN NEW.event_type='tool_dispatched' BEGIN SELECT RAISE(ABORT,'injected failure'); END;")?;
@@ -180,7 +198,7 @@ fn intent_and_approval_claim_roll_back_together() -> Result<(), Box<dyn std::err
         store.claim(&prepared),
         Err(StoreError::Database(_))
     ));
-    assert_eq!(store.approvals(&id)?[0].uses_remaining, 1);
+    assert_eq!(records(&path)?[0].2, 1);
     let state: String =
         connection.query_row("SELECT status FROM tool_intents", [], |r| r.get(0))?;
     assert_eq!(state, "prepared");
@@ -283,11 +301,9 @@ fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
     for dispatched in [false, true] {
         let path = path();
         let mut store = TaskStore::open(&path)?;
-        let (id, generation) = store.start_spec(&spec(ApprovalMode::Manual, true))?;
+        let (id, generation) = store.start_spec(&spec(BOTH))?;
         let prepared =
             store.prepare_intent(&id, 0, "call", "write_output", r#"{"content":"result"}"#)?;
-        let mut approver = TaskStore::write(&path)?;
-        approver.decide(&prepared.approval_id, 1, true)?;
         if dispatched {
             assert_eq!(store.claim(&prepared)?, Claim::Granted);
         }
@@ -310,9 +326,9 @@ fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
                 "cancelled"
             }
         );
-        let approval = &store.approvals(&id)?[0];
+        let (status, intent, _) = records(&path)?.remove(0);
         assert_eq!(
-            approval.intent_status,
+            intent,
             if dispatched {
                 "outcome_unknown"
             } else {
@@ -320,15 +336,13 @@ fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
             }
         );
         if !dispatched {
-            assert_eq!(approval.status, "revoked");
+            assert_eq!(status, "revoked");
         }
-        assert!(approver.decide(&prepared.approval_id, 1, true).is_err());
         assert!(store.claim(&prepared).is_err());
         assert!(matches!(
             store.finish(&id, generation, &Err(TaskError::MissingArtifact)),
             Err(StoreError::Conflict)
         ));
-        drop(approver);
         drop(store);
         std::fs::remove_file(path)?;
     }
@@ -340,7 +354,7 @@ fn corrupted_spec_is_fatal_but_malformed_tool_arguments_are_rejected()
 -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Manual, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     for (tool, args) in [
         ("read_input", "invalid"),
         ("write_output", "{}"),
@@ -360,7 +374,7 @@ fn corrupted_spec_is_fatal_but_malformed_tool_arguments_are_rejected()
         store.prepare_intent(&id, 0, "call", "read_input", "{}"),
         Err(StoreError::InvalidSpec)
     ));
-    assert!(store.approvals(&id)?.is_empty());
+    assert!(records(&path)?.is_empty());
     assert_eq!(store.events(&id, 0)?.len(), 1);
     drop(connection);
     drop(store);
@@ -373,7 +387,7 @@ fn argument_hash_is_sha256_hex_and_call_id_length_is_bounded()
 -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Preapproved, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     let prepared = store.prepare_intent(&id, 0, "call", "read_input", "{}")?;
     assert_eq!(
         prepared.args_hash,
@@ -395,7 +409,7 @@ fn argument_hash_is_sha256_hex_and_call_id_length_is_bounded()
 fn escaped_content_at_the_file_limit_is_accepted() -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Preapproved, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     let content = "\"".repeat(FILE_LIMIT as usize);
     let args = serde_json::json!({ "content": content }).to_string();
     store.prepare_intent(&id, 0, "call", "write_output", &args)?;
@@ -408,7 +422,7 @@ fn escaped_content_at_the_file_limit_is_accepted() -> Result<(), Box<dyn std::er
 fn rejection_is_recorded_as_an_event() -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let (id, _) = store.start_spec(&spec(ApprovalMode::Manual, true))?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
     let before = store.events(&id, 0)?.len();
     store.record_rejection(&id, "call-1")?;
     let events = store.events(&id, 0)?;
@@ -428,7 +442,7 @@ fn rejection_is_recorded_as_an_event() -> Result<(), Box<dyn std::error::Error>>
 fn saved_spec_size_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
     let path = path();
     let mut store = TaskStore::open(&path)?;
-    let mut sized = spec(ApprovalMode::Manual, true);
+    let mut sized = spec(BOTH);
     let base = serde_json::to_string(&sized)?.len();
     sized.task.prompt = "x".repeat(131072 - base + sized.task.prompt.len());
     assert_eq!(serde_json::to_string(&sized)?.len(), 131072);

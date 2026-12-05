@@ -4,16 +4,15 @@ pub(crate) fn append(
     transaction: &Transaction<'_>,
     task_id: &str,
     kind: EventKind,
-    state: Option<TaskState>,
     related_id: &str,
 ) -> Result<(), StoreError> {
     let seq = transaction
         .query_row(
             &format!(
-                "UPDATE tasks SET last_seq=last_seq+1, recorded_state=coalesce(?2,recorded_state), updated_at={TIMESTAMP_NOW}
-                 WHERE task_id=?1 AND recorded_state IN (?3,?4) RETURNING last_seq"
+                "UPDATE tasks SET last_seq=last_seq+1, updated_at={TIMESTAMP_NOW}
+                 WHERE task_id=?1 AND recorded_state=?2 RETURNING last_seq"
             ),
-            params![task_id, state, TaskState::Running, TaskState::WaitingApproval],
+            params![task_id, TaskState::Running],
             |r| r.get::<_, i64>("last_seq"),
         )
         .optional()?

@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn zh_tw_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號]\n      {APP_NAME} {COMMAND_APPROVALS} <任務編號>\n      {APP_NAME} {COMMAND_APPROVE} <批准編號> <任務版本>\n      {APP_NAME} {COMMAND_DENY} <批准編號> <任務版本>\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號。\n任務 JSON 的 approval_mode 設 manual 可逐次確認工具動作；每次批准有效 {APPROVAL_TTL_SECONDS} 秒。\n目前為開發入口，只連本機模型服務；讀寫須在任務中明確授權。尚非企業正式發布。"
+            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號]\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號。\n目前為開發入口，只連本機模型服務；不需人工批准，只有列在 allowed_tools 的工具會執行。尚非企業正式發布。"
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} 不可為空"),
         Message::NoUserDataDir => format!("找不到使用者資料目錄，請設定 {STATE_DIR_ENV}"),
@@ -20,8 +20,6 @@ pub fn zh_tw_text(message: &Message) -> String {
         Message::DatabaseHardLink => "任務資料庫不可使用硬連結".into(),
         Message::DatabaseUnreadable => "找不到或無法讀取任務資料庫".into(),
         Message::InvalidTaskId => "任務編號格式錯誤".into(),
-        Message::InvalidApprovalId => "批准編號格式錯誤".into(),
-        Message::InvalidRevision => "必須提供正整數的任務版本".into(),
         Message::InvalidEventPosition => "事件位置格式錯誤".into(),
         Message::OutputFailed => "無法輸出結果".into(),
         Message::TaskFileOpenFailed => "無法開啟任務檔".into(),
@@ -41,9 +39,6 @@ pub fn zh_tw_text(message: &Message) -> String {
             "這是最後保存的狀態，不能確認程序仍在執行；請先核對成果，不要直接重跑。".into()
         }
         Message::TaskStarted(task_id) => format!("任務編號：{task_id}"),
-        Message::ManualModeHint => format!(
-            "逐次確認模式：請以 {COMMAND_APPROVALS} 查閱這個任務，再用 {COMMAND_APPROVE} 或 {COMMAND_DENY} 提交決定及任務版本。"
-        ),
         Message::TaskCancelled => "已停止本機任務；已建立的成果會保留，請核對後再接續。".into(),
         Message::Store(error) => zh_tw_store_text(error).into(),
         Message::Task(error) => zh_tw_task_text(error).into(),

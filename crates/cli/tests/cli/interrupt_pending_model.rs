@@ -47,7 +47,7 @@ fn interrupt_case((already_written, write_failed, signal): (bool, bool, i32)) {
             "prompt": "produce output",
             "input": "unused.txt",
             "output": artifact,
-            "allow_write": true,
+            "allowed_tools": ["write_output"],
             "expected": "preserve this"
         }
     }));

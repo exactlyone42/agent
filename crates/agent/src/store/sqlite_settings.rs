@@ -12,6 +12,7 @@ pub(crate) const MAX_SPEC_BYTES: usize = 131_072;
 pub(crate) const FIRST_SEQ: i64 = 1;
 pub(crate) const USES_AVAILABLE: i64 = 1;
 pub(crate) const USES_SPENT: i64 = 0;
+pub(crate) const DECIDED_BY_TASK_POLICY: &str = "task_policy";
 pub(crate) const SYNCHRONOUS_FULL: i64 = 2;
 pub(crate) const FOREIGN_KEYS_ON: i64 = 1;
 pub(crate) const JOURNAL_MODE_WAL: &str = "wal";

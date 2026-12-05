@@ -35,7 +35,6 @@ impl ApprovalStore for TaskApprovals {
     fn claim(&self, prepared: &PreparedIntent) -> Result<Claim, Fault> {
         let mut store = self.store.lock().map_err(|_| Fault::Failed)?;
         Ok(match store.claim(prepared).map_err(fault_of)? {
-            StoreClaim::Pending => Claim::Pending,
             StoreClaim::Granted => Claim::Granted,
             StoreClaim::Denied => Claim::Denied,
         })

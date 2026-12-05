@@ -10,8 +10,6 @@ pub struct Request {
     pub endpoint: url::Url,
     pub model: String,
     pub task: FileTask,
-    #[serde(default)]
-    pub approval_mode: ApprovalMode,
 }
 
 impl Request {

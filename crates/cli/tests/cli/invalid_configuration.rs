@@ -14,8 +14,7 @@ fn invalid_configuration_does_not_start_task() {
             "input": "missing.txt",
             "output": "new.txt",
             "prompt": "do work",
-            "allow_read": true,
-            "allow_write": true
+            "allowed_tools": ["read_input", "write_output"]
         }
     })
     .to_string();

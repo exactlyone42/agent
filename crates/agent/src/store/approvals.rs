@@ -2,21 +2,12 @@ use crate::prelude::*;
 use crate::store::{
     append::append,
     approval_limits::{
-        APPROVAL_LIST_LIMIT, APPROVAL_TTL_SECONDS, CALL_ID_LIMIT, EXPECTED_ROWS_CHANGED,
-        MAX_ARGS_BYTES, TOOL_CALL_LIMIT, TOOL_VERSION,
+        APPROVAL_TTL_SECONDS, CALL_ID_LIMIT, EXPECTED_ROWS_CHANGED, MAX_ARGS_BYTES,
+        TOOL_CALL_LIMIT, TOOL_VERSION,
     },
-    decision_source::DecisionSource,
-    sqlite_settings::USES_SPENT,
+    sqlite_settings::{DECIDED_BY_TASK_POLICY, USES_SPENT},
 };
 use crate::task::{FileTask, ReadArgs, WriteArgs};
-
-#[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum ApprovalMode {
-    #[default]
-    Preapproved,
-    Manual,
-}
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -25,27 +16,6 @@ pub struct TaskSpec {
     pub endpoint: String,
     pub model: String,
     pub task: FileTask,
-    pub approval_mode: ApprovalMode,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ApprovalRecord {
-    pub intent_id: String,
-    pub intent_status: String,
-    pub step_id: i64,
-    pub approval_id: String,
-    pub task_id: String,
-    pub spec_revision: i64,
-    pub policy_revision: i64,
-    pub tool_name: String,
-    pub tool_version: i64,
-    pub scope_path: String,
-    pub args_json: String,
-    pub args_hash: String,
-    pub status: String,
-    pub uses_remaining: i64,
-    pub expires_at: i64,
-    pub decision_source: String,
 }
 
 pub struct PreparedIntent {
@@ -59,7 +29,6 @@ pub struct PreparedIntent {
 
 #[derive(Debug, PartialEq)]
 pub enum Claim {
-    Pending,
     Granted,
     Denied,
 }
@@ -98,8 +67,8 @@ impl TaskStore {
                     serde_json::from_str(args).map_err(|_| StoreError::InvalidToolCall)?;
                 (
                     serde_json::to_string(&parsed),
-                    spec.task.input,
-                    spec.task.allow_read,
+                    spec.task.input.clone(),
+                    spec.task.allows(READ_INPUT_TOOL),
                 )
             }
             WRITE_OUTPUT_TOOL => {
@@ -109,8 +78,8 @@ impl TaskStore {
                     .ok_or(StoreError::InvalidToolCall)?;
                 (
                     serde_json::to_string(&parsed),
-                    spec.task.output,
-                    spec.task.allow_write,
+                    spec.task.output.clone(),
+                    spec.task.allows(WRITE_OUTPUT_TOOL),
                 )
             }
             _ => return Err(StoreError::InvalidToolCall),
@@ -128,14 +97,11 @@ impl TaskStore {
         if calls >= TOOL_CALL_LIMIT {
             return Err(StoreError::InvalidSpec);
         }
-        let status = if !allowed {
-            ApprovalStatus::Denied
-        } else if spec.approval_mode == ApprovalMode::Manual {
-            ApprovalStatus::Pending
-        } else {
+        let status = if allowed {
             ApprovalStatus::Approved
+        } else {
+            ApprovalStatus::Denied
         };
-        let pending = status == ApprovalStatus::Pending;
         let intent_id = Uuid::new_v4().to_string();
         let approval_id = Uuid::new_v4().to_string();
         let args_hash = digest(&args_json);
@@ -144,29 +110,17 @@ impl TaskStore {
         } else {
             IntentStatus::Denied
         };
-        let source = if pending {
-            DecisionSource::Pending
-        } else {
-            DecisionSource::TaskPolicy
-        };
         transaction.execute("INSERT INTO tool_intents(intent_id,task_id,generation,call_id,tool_name,tool_version,args_json,args_hash,scope_path,status,step_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
             params![intent_id,task_id,generation,call_id,tool_name,TOOL_VERSION,args_json,args_hash,scope,intent_status,step_id])?;
         transaction.execute(&format!("INSERT INTO approvals(approval_id,intent_id,spec_revision,policy_revision,spec_hash,args_hash,tool_version,status,decision_source,expires_at,uses_remaining,decided_at)
-            VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,unixepoch()+?10,?11,CASE WHEN ?8=?12 THEN NULL ELSE {TIMESTAMP_NOW} END)"),
-            params![approval_id,intent_id,spec_revision,policy_revision,spec_hash,args_hash,TOOL_VERSION,status,source,APPROVAL_TTL_SECONDS,USES_AVAILABLE,ApprovalStatus::Pending])?;
-        let kind = if pending {
-            EventKind::ApprovalRequested
-        } else if allowed {
+            VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,unixepoch()+?10,?11,{TIMESTAMP_NOW})"),
+            params![approval_id,intent_id,spec_revision,policy_revision,spec_hash,args_hash,TOOL_VERSION,status,DECIDED_BY_TASK_POLICY,APPROVAL_TTL_SECONDS,USES_AVAILABLE])?;
+        let kind = if allowed {
             EventKind::ApprovalGranted
         } else {
             EventKind::ApprovalDenied
         };
-        let state = if pending {
-            TaskState::WaitingApproval
-        } else {
-            TaskState::Running
-        };
-        append(&transaction, task_id, kind, Some(state), &approval_id)?;
+        append(&transaction, task_id, kind, &approval_id)?;
         transaction.commit()?;
         Ok(PreparedIntent {
             intent_id,
@@ -178,65 +132,6 @@ impl TaskStore {
         })
     }
 
-    pub fn approvals(&self, task_id: &str) -> Result<Vec<ApprovalRecord>, StoreError> {
-        self.status(task_id)?;
-        let mut query = self.connection.prepare(
-            "SELECT a.approval_id,i.task_id,a.spec_revision,a.policy_revision,i.tool_name,i.tool_version,i.scope_path,i.args_json,a.args_hash,a.status AS approval_status,a.uses_remaining,a.expires_at,a.decision_source,i.intent_id,i.status AS intent_status,i.step_id
-             FROM approvals a JOIN tool_intents i USING(intent_id) WHERE i.task_id=?1 ORDER BY i.rowid LIMIT ?2")?;
-        let rows = query.query_map(params![task_id, APPROVAL_LIST_LIMIT], |r| {
-            Ok(ApprovalRecord {
-                intent_id: r.get("intent_id")?,
-                intent_status: r.get("intent_status")?,
-                step_id: r.get("step_id")?,
-                approval_id: r.get("approval_id")?,
-                task_id: r.get("task_id")?,
-                spec_revision: r.get("spec_revision")?,
-                policy_revision: r.get("policy_revision")?,
-                tool_name: r.get("tool_name")?,
-                tool_version: r.get("tool_version")?,
-                scope_path: r.get("scope_path")?,
-                args_json: r.get("args_json")?,
-                args_hash: r.get("args_hash")?,
-                status: r.get("approval_status")?,
-                uses_remaining: r.get("uses_remaining")?,
-                expires_at: r.get("expires_at")?,
-                decision_source: r.get("decision_source")?,
-            })
-        })?;
-        Ok(rows.collect::<Result<Vec<_>, _>>()?)
-    }
-
-    pub fn decide(
-        &mut self,
-        approval_id: &str,
-        spec_revision: i64,
-        approve: bool,
-    ) -> Result<(), StoreError> {
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let task_id: String = transaction.query_row(
-            "SELECT i.task_id FROM approvals a JOIN tool_intents i USING(intent_id) JOIN tasks t USING(task_id) JOIN task_specs s USING(task_id)
-             WHERE a.approval_id=?1 AND a.spec_revision=?2 AND a.spec_revision=s.spec_revision AND a.policy_revision=s.policy_revision AND a.spec_hash=s.spec_hash
-             AND a.uses_remaining=?4 AND a.expires_at>unixepoch() AND (a.status=?5 OR (NOT ?3 AND a.status=?6))
-             AND i.status=?7 AND i.generation=t.generation AND t.recorded_state IN (?8,?9)",
-            params![approval_id,spec_revision,approve,USES_AVAILABLE,ApprovalStatus::Pending,ApprovalStatus::Approved,IntentStatus::Prepared,TaskState::Running,TaskState::WaitingApproval], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
-        transaction.execute(&format!("UPDATE approvals SET status=?2,decision_source=?3,decided_at={TIMESTAMP_NOW} WHERE approval_id=?1"), params![approval_id, if approve { ApprovalStatus::Approved } else { ApprovalStatus::Denied }, DecisionSource::LocalCli])?;
-        append(
-            &transaction,
-            &task_id,
-            if approve {
-                EventKind::ApprovalGranted
-            } else {
-                EventKind::ApprovalDenied
-            },
-            None,
-            approval_id,
-        )?;
-        transaction.commit()?;
-        Ok(())
-    }
-
     pub fn claim(&mut self, prepared: &PreparedIntent) -> Result<Claim, StoreError> {
         let transaction = self
             .connection
@@ -245,8 +140,8 @@ impl TaskStore {
             "SELECT a.status AS approval_status,a.uses_remaining,a.expires_at>unixepoch() AS unexpired FROM approvals a JOIN tool_intents i USING(intent_id) JOIN tasks t USING(task_id) JOIN task_specs s USING(task_id)
              WHERE a.approval_id=?1 AND i.task_id=?2 AND i.call_id=?3 AND a.args_hash=?4 AND i.args_hash=a.args_hash AND a.spec_revision=?5
              AND a.spec_revision=s.spec_revision AND a.policy_revision=s.policy_revision AND a.spec_hash=s.spec_hash AND a.tool_version=i.tool_version
-             AND i.generation=t.generation AND i.intent_id=?6 AND t.recorded_state IN (?7,?8)",
-            params![prepared.approval_id,prepared.task_id,prepared.call_id,prepared.args_hash,prepared.spec_revision,prepared.intent_id,TaskState::Running,TaskState::WaitingApproval], |r| Ok((r.get("approval_status")?,r.get("uses_remaining")?,r.get("unexpired")?))).optional()?;
+             AND i.generation=t.generation AND i.intent_id=?6 AND t.recorded_state=?7",
+            params![prepared.approval_id,prepared.task_id,prepared.call_id,prepared.args_hash,prepared.spec_revision,prepared.intent_id,TaskState::Running], |r| Ok((r.get("approval_status")?,r.get("uses_remaining")?,r.get("unexpired")?))).optional()?;
         let (status, uses, valid) = value.ok_or(StoreError::Conflict)?;
         let closed = [
             ApprovalStatus::Denied,
@@ -267,14 +162,10 @@ impl TaskStore {
                 &transaction,
                 &prepared.task_id,
                 EventKind::ApprovalExpired,
-                None,
                 &prepared.approval_id,
             )?;
             transaction.commit()?;
             return Ok(Claim::Denied);
-        }
-        if status == ApprovalStatus::Pending.as_str() {
-            return Ok(Claim::Pending);
         }
         if status != ApprovalStatus::Approved.as_str() {
             return Err(StoreError::Conflict);
@@ -298,7 +189,6 @@ impl TaskStore {
             &transaction,
             &prepared.task_id,
             EventKind::ToolDispatched,
-            Some(TaskState::Running),
             &prepared.approval_id,
         )?;
         transaction.commit()?;
@@ -325,7 +215,6 @@ impl TaskStore {
             } else {
                 EventKind::ToolFailed
             },
-            None,
             &intent_id,
         )?;
         transaction.commit()?;
@@ -336,13 +225,7 @@ impl TaskStore {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        append(
-            &transaction,
-            task_id,
-            EventKind::ToolRejected,
-            None,
-            dispatch_id,
-        )?;
+        append(&transaction, task_id, EventKind::ToolRejected, dispatch_id)?;
         transaction.commit()?;
         Ok(())
     }

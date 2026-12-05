@@ -42,8 +42,18 @@ fn task(prompt: String, expected: Option<String>) -> FileTask {
         expected,
         input: PathBuf::from("not-authorized-input"),
         output: PathBuf::from("not-authorized-output"),
-        allow_read: false,
-        allow_write: false,
+        allowed_tools: Vec::new(),
+    }
+}
+
+#[test]
+fn allow_list_defaults_to_empty_and_rejects_old_switches() {
+    let task = r#"{"prompt":"work","input":"in","output":"out"}"#;
+    let parsed: FileTask = serde_json::from_str(task).expect("task");
+    assert!(parsed.allowed_tools.is_empty());
+    for old in ["allow_read", "allow_write"] {
+        let task = format!(r#"{{"prompt":"work","input":"in","output":"out","{old}":true}}"#);
+        assert!(serde_json::from_str::<FileTask>(&task).is_err(), "{old}");
     }
 }
 
@@ -53,7 +63,7 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
     let cancellation = CancellationToken::new();
     cancellation.cancel();
     let mut request = task("work".into(), None);
-    request.allow_read = true;
+    request.allowed_tools.push("read_input".into());
     let result = run_file_task(model.clone(), request, cancellation, (), TASK_TIMEOUT).await;
     assert!(matches!(
         result,
@@ -120,7 +130,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
         let model = MockModel::text("done");
         let mut request = task("work".into(), None);
         request.input = path.clone();
-        request.allow_read = true;
+        request.allowed_tools.push("read_input".into());
         let result = run_file_task(
             model.clone(),
             request,
@@ -144,7 +154,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
         let model = MockModel::text("done");
         let mut request = task("work".into(), None);
         request.input = input;
-        request.allow_read = true;
+        request.allowed_tools.push("read_input".into());
         let result = run_file_task(
             model.clone(),
             request,

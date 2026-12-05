@@ -9,7 +9,7 @@ fn invalid_state_directory_prevents_start() {
     let task = case.write_task(&json!({
         "endpoint": "http://127.0.0.1:1/v1",
         "model": "fixture-model",
-        "task": {"prompt": "work", "input": "unused", "output": output, "allow_write": true}
+        "task": {"prompt": "work", "input": "unused", "output": output, "allowed_tools": ["write_output"]}
     }));
     let task_path = task.to_str().expect("task path").to_string();
     let cases = [

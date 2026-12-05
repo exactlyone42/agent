@@ -2,9 +2,6 @@ use crate::prelude::*;
 
 pub fn en_task_text(error: &TaskError) -> &'static str {
     match error {
-        TaskError::ApprovalDenied => {
-            "The tool was not approved or the approval is no longer valid; check the approval records"
-        }
         TaskError::Cancelled { .. } => {
             "The task was stopped; if an artifact was created, check it before continuing"
         }

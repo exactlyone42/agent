@@ -2,12 +2,6 @@ use crate::prelude::*;
 use serde::Serialize;
 
 #[derive(Serialize)]
-pub struct Decision<'a> {
-    pub approval_id: &'a str,
-    pub status: &'static str,
-}
-
-#[derive(Serialize)]
 pub struct Cancelled<'a> {
     pub artifact_created: bool,
     pub state: &'a str,

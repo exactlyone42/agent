@@ -8,16 +8,11 @@ pub fn task_gate(
     store: Arc<Mutex<TaskStore>>,
     task_id: String,
     cancellation: CancellationToken,
-    manual: bool,
 ) -> TaskGate {
-    let policy = Policy {
-        manual,
-        ..Policy::default()
-    };
     TaskGate::new(
         Arc::new(TaskApprovals::new(store, task_id)),
         cancellation,
-        policy,
+        Policy::default(),
         Messages::default(),
     )
 }

@@ -15,7 +15,7 @@ fn unreadable_database_path_is_not_treated_as_missing_on_create() {
             "prompt": "work",
             "input": "unused",
             "output": case.root().join("output"),
-            "allow_write": true
+            "allowed_tools": ["write_output"]
         }
     }));
     set_mode(&state, 0o600);

@@ -46,7 +46,7 @@ impl ApprovalStore for Fake {
             .lock()
             .unwrap()
             .pop_front()
-            .unwrap_or(Ok(Claim::Pending))
+            .unwrap_or(Err(Fault::Busy))
     }
 
     fn receipt(&self, _: usize, _: &ToolCall, _: bool) -> Result<(), Fault> {
@@ -104,25 +104,12 @@ fn is_skip(action: &DispatchAction) -> bool {
 async fn granted_call_proceeds() {
     let (gate, _, _) = gate(Fake::new(vec![Ok(Claim::Granted)]), Policy::default());
     assert_eq!(dispatch(&gate).await, DispatchAction::Proceed);
-    assert!(!gate.was_denied());
 }
 
 #[tokio::test]
-async fn denied_call_is_skipped_when_preapproved() {
+async fn denied_call_is_skipped() {
     let (gate, _, _) = gate(Fake::new(vec![Ok(Claim::Denied)]), Policy::default());
     assert!(is_skip(&dispatch(&gate).await));
-    assert!(!gate.was_denied());
-}
-
-#[tokio::test]
-async fn denied_call_stops_the_run_when_manual() {
-    let policy = Policy {
-        manual: true,
-        ..Policy::default()
-    };
-    let (gate, _, _) = gate(Fake::new(vec![Ok(Claim::Denied)]), policy);
-    assert!(is_stop(&dispatch(&gate).await));
-    assert!(gate.was_denied());
 }
 
 #[tokio::test]
@@ -170,14 +157,14 @@ async fn failed_claim_stops_the_run() {
 }
 
 #[tokio::test]
-async fn pending_approval_times_out_and_stops() {
+async fn busy_claim_past_the_wait_stops() {
     let policy = Policy {
-        approval_wait: Duration::from_millis(300),
+        claim_wait: Duration::from_millis(300),
         ..Policy::default()
     };
     let (gate, _, _) = gate(Fake::new(vec![]), policy);
-    assert!(is_stop(&dispatch(&gate).await));
-    assert!(gate.was_denied());
+    let action = tokio::time::timeout(Duration::from_secs(5), dispatch(&gate)).await;
+    assert!(is_stop(&action.expect("the claim wait never ended")));
 }
 
 #[tokio::test]

@@ -12,7 +12,7 @@ fn fifo_source_is_rejected_without_waiting_for_a_writer() {
     let task = case.write_task(&json!({
         "endpoint": "http://127.0.0.1:1/v1",
         "model": "fixture-model",
-        "task": {"input": source, "output": output, "prompt": "work", "allow_read": true}
+        "task": {"input": source, "output": output, "prompt": "work", "allowed_tools": ["read_input"]}
     }));
     let result = case.run(&["run", task.to_str().unwrap()]);
     assert_eq!(result.code(), Some(1));

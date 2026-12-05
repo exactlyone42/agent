@@ -22,8 +22,7 @@ fn second_interrupt_exits_even_when_file_open_is_stuck() {
             "prompt": "work",
             "input": source,
             "output": output,
-            "allow_read": true,
-            "allow_write": true
+            "allowed_tools": ["read_input", "write_output"]
         }
     }));
     let (mut reader, writer) = std::io::pipe().unwrap();

@@ -5,7 +5,6 @@ compile_error!("agent-platform-agent supports only unix and windows");
 mod file_task;
 mod prelude;
 mod task_settings;
-pub mod task_timeout;
 pub mod tool_refusal;
 mod tool_refusal_messages;
 
@@ -44,7 +43,6 @@ pub mod store {
     pub(crate) mod approval_status;
     pub(crate) mod approvals;
     pub(crate) mod close_intents;
-    pub(crate) mod decision_source;
     pub(crate) mod digest;
     pub(crate) mod event_kind;
     pub(crate) mod intent_status;
@@ -52,9 +50,9 @@ pub mod store {
     pub(crate) mod task_state;
     pub(crate) mod task_store;
 
-    pub use approval_limits::{APPROVAL_LIST_LIMIT, APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
+    pub use approval_limits::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
     pub use approval_status::ApprovalStatus;
-    pub use approvals::{ApprovalMode, ApprovalRecord, Claim, PreparedIntent, TaskSpec};
+    pub use approvals::{Claim, PreparedIntent, TaskSpec};
     pub use sqlite_settings::EVENT_PAGE_SIZE;
     pub use task_state::TaskState;
     pub use task_store::{StoreAccess, StoreError, TaskEvent, TaskRecord, TaskStore};
@@ -64,7 +62,7 @@ pub mod task {
     pub use crate::file_task::{ArtifactState, FileTask, TaskError, TaskReport, run_file_task};
     pub(crate) use crate::file_task::{ReadArgs, WriteArgs};
     pub use crate::task_settings::{
-        FILE_LIMIT, MANUAL_TASK_TIMEOUT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, TASK_TIMEOUT,
+        FILE_LIMIT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, TASK_TIMEOUT,
         WRITE_OUTPUT_DESCRIPTION, WRITE_OUTPUT_DONE, WRITE_OUTPUT_TOOL,
     };
     pub use agent_harness::CancellationToken;

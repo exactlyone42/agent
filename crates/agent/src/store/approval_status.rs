@@ -2,7 +2,6 @@ use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ApprovalStatus {
-    Pending,
     Approved,
     Denied,
     Revoked,
@@ -12,7 +11,6 @@ pub enum ApprovalStatus {
 impl ApprovalStatus {
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Pending => "pending",
             Self::Approved => "approved",
             Self::Denied => "denied",
             Self::Revoked => "revoked",

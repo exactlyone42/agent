@@ -7,5 +7,5 @@ exclude_re = [
   "crates/agent/src/store/task_store\\.rs:166:42: ",
   "crates/agent/src/store/approvals\\.rs:77:(68|94): ",
   "crates/agent/src/approval/gate\\.rs:146:56: ",
-  "crates/approval/src/approval_gate\\.rs:123:48: replace < with <=",
+  "crates/approval/src/approval_gate\\.rs:(90|103):48: replace < with <=",
 ]

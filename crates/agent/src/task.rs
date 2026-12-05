@@ -18,9 +18,13 @@ pub struct FileTask {
     pub output: PathBuf,
     pub expected: Option<String>,
     #[serde(default)]
-    pub allow_read: bool,
-    #[serde(default)]
-    pub allow_write: bool,
+    pub allowed_tools: Vec<String>,
+}
+
+impl FileTask {
+    pub(crate) fn allows(&self, tool: &str) -> bool {
+        self.allowed_tools.iter().any(|allowed| allowed == tool)
+    }
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -38,8 +42,6 @@ pub struct TaskReport {
 
 #[derive(Debug, thiserror::Error)]
 pub enum TaskError {
-    #[error("the tool was not approved or the approval is no longer valid")]
-    ApprovalDenied,
     #[error("the task was stopped")]
     Cancelled { artifact_created: bool },
     #[error("the task content is outside the length limits")]
@@ -189,7 +191,7 @@ pub async fn run_file_task(
     {
         return Err(TaskError::InvalidTask);
     }
-    let input = if task.allow_read {
+    let input = if task.allows(READ_INPUT_TOOL) {
         let file =
             crate::file_check::input::open_checked(&task.input, FILE_LIMIT).map_err(|error| {
                 match error {
@@ -201,6 +203,7 @@ pub async fn run_file_task(
     } else {
         None
     };
+    let allow_write = task.allows(WRITE_OUTPUT_TOOL);
     let artifact = Arc::new(Mutex::new(None));
     let identity = AgentIdentity {
         name: "file-task".to_owned(),
@@ -213,7 +216,7 @@ pub async fn run_file_task(
     .tool(ReadInput(Arc::new(Mutex::new(input)), cancellation.clone()))
     .tool(WriteOutput {
         path: task.output,
-        allowed: task.allow_write,
+        allowed: allow_write,
         artifact: artifact.clone(),
         cancellation: cancellation.clone(),
     })

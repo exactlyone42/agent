@@ -6,9 +6,8 @@ use crate::{
 use agent_harness_openai::OpenAi;
 use agent_platform_agent::{
     store::TaskSpec,
-    task::{CancellationToken, run_file_task},
+    task::{CancellationToken, TASK_TIMEOUT, run_file_task},
     task_approval::task_gate,
-    task_timeout::task_timeout,
 };
 use std::sync::{Arc, Mutex};
 
@@ -45,32 +44,13 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
         endpoint: request.endpoint.to_string(),
         model: request.model.clone(),
         task: request.task.clone(),
-        approval_mode: request.approval_mode,
     };
     let mut store = open_store(StoreAccess::Create)?;
     let (task_id, generation) = store.start_spec(&spec)?;
     let store = Arc::new(Mutex::new(store));
-    let gate = task_gate(
-        store.clone(),
-        task_id.clone(),
-        cancellation.clone(),
-        request.approval_mode == ApprovalMode::Manual,
-    );
+    let gate = task_gate(store.clone(), task_id.clone(), cancellation.clone());
     eprintln!("{}", Message::TaskStarted(task_id.clone()).text(locale));
-    if request.approval_mode == ApprovalMode::Manual {
-        eprintln!("{}", Message::ManualModeHint.text(locale));
-    }
-    let mut result = run_file_task(
-        model,
-        request.task,
-        cancellation,
-        gate.clone(),
-        task_timeout(request.approval_mode),
-    )
-    .await;
-    if matches!(result, Err(TaskError::Harness(_))) && gate.was_denied() {
-        result = Err(TaskError::ApprovalDenied);
-    }
+    let result = run_file_task(model, request.task, cancellation, gate, TASK_TIMEOUT).await;
     let mut store = store.lock().map_err(|_| Message::TaskRecordPoisoned)?;
     store
         .finish(&task_id, generation, &result)

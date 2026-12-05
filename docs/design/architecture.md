@@ -8,14 +8,14 @@
 
 | 部件               | 狀態        | 已有什麼／還沒做什麼                                                                                                                           |
 | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| CLI 入口           | 部分        | 已有 run、status、events、approvals、decide 五個命令與 Ctrl+C 取消測試。沒有知識、記憶、電腦操作的命令                                         |
+| CLI 入口           | 部分        | 已有 run、status、events 三個命令（外加 help）與 Ctrl+C 取消測試。沒有知識、記憶、電腦操作的命令                                               |
 | 桌面（agent-ade）  | 不在本 repo | 另一個 repo；本 repo 只提供事件契約                                                                                                            |
 | 執行核心 Harness   | 已有        | `crates/harness` 與 `AgentRuntime`。核心迴圈沒有放在介面後面，不能整個換掉（模型、工具、Hook、能力可換）                                       |
 | 能力組合           | 部分        | 已載入 Loop、ToolCalling。Planner、計畫工具已寫好，CLI 尚未載入。能力解析器與 Run 快照沒做                                                     |
 | 排程               | 未做        | 沒有 scheduler crate                                                                                                                           |
 | 模型轉接與 Gateway | 部分        | `crates/openai` 只做單次請求與回應。沒有串流，沒有能力清單與錯誤映射表                                                                         |
-| 身分與企業政策     | 未做        | 只有批准模式（手動／自動）這一個設定                                                                                                           |
-| 授權與工具閘門     | 部分        | 通用的 ApprovalGate 在 approval crate，agent 的 task_approval 把它接到任務庫（TaskGate），批准紀錄已存 SQLite。MCP、知識、GUI 工具入口都還沒有 |
+| 身分與企業政策     | 未做        | 只有任務的 `allowed_tools` 允許清單，沒有人工批准                                                                                              |
+| 授權與工具閘門     | 部分        | 通用的 ApprovalGate 在 approval crate，agent 的 task_approval 把它接到任務庫（TaskGate），工具紀錄已存 SQLite。MCP、知識、GUI 工具入口都還沒有 |
 | 工具執行與 MCP     | 部分        | 只有 ReadInput、WriteOutput 與兩個計畫工具。沒有 shell、HTTP、MCP，也沒有程序樹取消與輸出限額                                                  |
 | 隔離與秘密         | 部分        | 只有輸入檔開檔檢查（file_check）。沒有沙箱、網路限制與秘密存放                                                                                 |
 | 任務保存與事件     | 部分        | SQLite 任務庫 v3（任務、事件、工具意圖、批准）已有。備份還原、排隊與優先級欄位（v4）、跨機器沒做                                               |

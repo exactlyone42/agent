@@ -74,7 +74,11 @@ impl FileTaskRun {
             self.case.database(),
             self.output_content.clone(),
         ));
-        let allowed = self.name != "denied";
+        let allowed: &[&str] = if self.name == "denied" {
+            &[]
+        } else {
+            &["read_input", "write_output"]
+        };
         let task = self.case.write_task(&json!({
             "endpoint": server.endpoint(),
             "model": "fixture-model",
@@ -82,8 +86,7 @@ impl FileTaskRun {
                 "prompt": "讀來源並寫入大寫成果",
                 "input": self.source,
                 "output": self.artifact,
-                "allow_read": allowed,
-                "allow_write": allowed,
+                "allowed_tools": allowed,
                 "expected": self.expected()
             }
         }));
@@ -219,7 +222,6 @@ impl FileTaskRun {
 
     pub fn verify(&self, outcome: &Outcome, requests: &[Value]) {
         assert_eq!(outcome.code(), Some(self.exit_code), "{}", outcome.stderr);
-        assert!(!outcome.stderr.contains("逐次確認模式"));
         self.check_stored_state(&task_id_of(&outcome.stderr));
         self.check_secret_absent(outcome);
         self.check_failure_message(outcome);

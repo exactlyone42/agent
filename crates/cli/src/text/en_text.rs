@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn en_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq]\n       {APP_NAME} {COMMAND_APPROVALS} <task-id>\n       {APP_NAME} {COMMAND_APPROVE} <approval-id> <task-revision>\n       {APP_NAME} {COMMAND_DENY} <approval-id> <task-revision>\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page.\nSet approval_mode to manual in the task JSON to confirm each tool action; each approval stays valid for {APPROVAL_TTL_SECONDS} seconds.\nThis is a development entry point that only connects to local model services; reads and writes must be explicitly authorized in the task. It is not an enterprise release."
+            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq]\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} must not be empty"),
         Message::NoUserDataDir => {
@@ -26,8 +26,6 @@ pub fn en_text(message: &Message) -> String {
         Message::DatabaseHardLink => "The task database must not be a hard link".into(),
         Message::DatabaseUnreadable => "Could not find or read the task database".into(),
         Message::InvalidTaskId => "The task ID is not valid text".into(),
-        Message::InvalidApprovalId => "The approval ID is not valid text".into(),
-        Message::InvalidRevision => "The task revision must be a positive integer".into(),
         Message::InvalidEventPosition => "The event position must be an integer".into(),
         Message::OutputFailed => "Could not write the result".into(),
         Message::TaskFileOpenFailed => "Could not open the task file".into(),
@@ -49,9 +47,6 @@ pub fn en_text(message: &Message) -> String {
         }
         Message::StatusMayBeStale => "This is the last saved state and does not prove the process is still running; check the artifact first and do not simply rerun.".into(),
         Message::TaskStarted(task_id) => format!("Task ID: {task_id}"),
-        Message::ManualModeHint => format!(
-            "Manual approval mode: list this task's approvals with {COMMAND_APPROVALS}, then submit your decision and the task revision with {COMMAND_APPROVE} or {COMMAND_DENY}."
-        ),
         Message::TaskCancelled => "The local task was stopped; any artifact already created is kept, so check it before continuing.".into(),
         Message::Store(error) => en_store_text(error).into(),
         Message::Task(error) => en_task_text(error).into(),

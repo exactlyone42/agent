@@ -3,7 +3,6 @@ use crate::prelude::*;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum EventKind {
     Started,
-    ApprovalRequested,
     ApprovalGranted,
     ApprovalDenied,
     ApprovalExpired,
@@ -19,7 +18,6 @@ impl EventKind {
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Started => "started",
-            Self::ApprovalRequested => "approval_requested",
             Self::ApprovalGranted => "approval_granted",
             Self::ApprovalDenied => "approval_denied",
             Self::ApprovalExpired => "approval_expired",

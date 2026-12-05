@@ -12,7 +12,6 @@ mod file_task_handler;
 mod file_task_run;
 mod file_tasks;
 mod invalid_configuration;
-mod invalid_revision;
 mod invalid_state_directory;
 mod locale_selection;
 mod open_database;
@@ -20,6 +19,7 @@ mod outcome;
 mod planned_call;
 mod queries_refuse_missing;
 mod read_request;
+mod removed_approval;
 mod run_each;
 mod running;
 mod serve_connection;
@@ -33,7 +33,6 @@ mod write_json;
 mod write_redirect;
 
 #[cfg(unix)]
-mod approval_scenario;
 #[cfg(unix)]
 mod fifo_source;
 #[cfg(unix)]
@@ -47,7 +46,7 @@ mod keep_open;
 #[cfg(unix)]
 mod make_fifo;
 #[cfg(unix)]
-mod manual_approval;
+mod record_scenario;
 #[cfg(target_os = "linux")]
 mod second_interrupt;
 #[cfg(unix)]
@@ -58,5 +57,7 @@ mod source_replaced;
 mod state_links_rejected;
 #[cfg(unix)]
 mod sync_pipes;
+#[cfg(unix)]
+mod tool_records;
 #[cfg(unix)]
 mod unreadable_database_path;

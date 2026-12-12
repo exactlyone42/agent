@@ -1,0 +1,1904 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>mortal-agent-architecture</title>
+    <style>
+      @page {
+        size: 1400px 992px;
+        margin: 0;
+        background: #fff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-family: "Noto Sans CJK TC", sans-serif;
+        color: #2b2416;
+      }
+      .page {
+        position: relative;
+        width: 1400px;
+        height: 992px;
+        background: #fffaf0;
+        overflow: hidden;
+        break-after: page;
+      }
+      .page:last-child {
+        break-after: auto;
+      }
+      .page div {
+        position: absolute;
+      }
+      .page svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .title {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .foot,
+      .note {
+        font-size: 11.5px;
+      }
+      .group {
+        border: 1.5px dashed #c9a75c;
+        border-radius: 12px;
+      }
+      .glabel {
+        font-size: 13px;
+        font-weight: 700;
+        background: #fffaf0;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+      .label {
+        font-size: 11.5px;
+        background: #fffaf0;
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+      .box {
+        border-radius: 7px;
+        text-align: center;
+        padding: 6px 10px;
+        overflow: hidden;
+      }
+      .box b {
+        display: block;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .stereo {
+        position: static !important;
+        font-size: 10px;
+      }
+      .box .body {
+        position: static;
+        text-align: left;
+        border-top: 1px solid #0003;
+        margin-top: 4px;
+        padding-top: 4px;
+      }
+      .box p {
+        font-size: 11.5px;
+        line-height: 1.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <svg width="1400" height="992">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="256"
+          y1="185"
+          x2="328"
+          y2="185"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="710"
+          y1="185"
+          x2="788"
+          y2="185"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="520"
+          y1="240"
+          x2="520"
+          y2="318"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="304"
+          y1="375"
+          x2="248"
+          y2="375"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="304"
+          y1="520"
+          x2="248"
+          y2="520"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="141"
+          y1="570"
+          x2="141"
+          y2="618"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="618"
+          y1="370"
+          x2="718"
+          y2="370"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="618"
+          y1="515"
+          x2="718"
+          y2="515"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="618"
+          y1="665"
+          x2="718"
+          y2="665"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1018"
+          y1="370"
+          x2="1084"
+          y2="370"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1018"
+          y1="665"
+          x2="1084"
+          y2="665"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        現況：能力提意圖，AgentRuntime 仲裁；計畫能力尚未接上 CLI
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        cli 收命令，交給 agent crate 的任務流程（task.rs 的 run_file_task）組出
+        AgentRuntime 去跑。AgentRuntime
+        把事件交給能力、收回意圖，用固定規則仲裁後才執行。Planner
+        與兩個計畫工具（M8）已寫好，但 task.rs 目前只載入 Loop 與
+        ToolCalling。crate 是 Rust 可獨立編譯的套件。
+      </div>
+      <div class="foot" style="left: 22px; top: 966px; width: 1356px">
+        mortal agent｜第 1 頁／共 5
+        頁　　出處：crates/harness、agent、capabilities、approval、openai、cli
+        原始碼（2026-12-12 讀取）
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 130px;
+          width: 220px;
+          height: 110px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>cli</b>
+        <div class="body">
+          <p>收命令列指令，建立 OpenAi 模型連線，交給 agent crate</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 330px;
+          top: 130px;
+          width: 380px;
+          height: 110px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>任務流程（agent crate）</b>
+        <div class="body">
+          <p>
+            task.rs：輸入檢查（file_check）、組出
+            AgentRuntime、驗證結果；任務逾時 120 秒
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 790px;
+          top: 130px;
+          width: 574px;
+          height: 110px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>任務庫 TaskStore</b>
+        <div class="body">
+          <p>SQLite：存任務、事件與工具紀錄；由 TaskApprovals 記進來</p>
+        </div>
+      </div>
+      <div class="label" style="left: 268px; top: 165px">交任務</div>
+      <div class="label" style="left: 728px; top: 165px">存、讀</div>
+      <div
+        class="group"
+        style="left: 286px; top: 290px; width: 750px; height: 460px"
+      ></div>
+      <div class="glabel" style="left: 300px; top: 280px">
+        agent 與 capabilities crate
+      </div>
+      <div
+        class="group"
+        style="left: 1066px; top: 290px; width: 312px; height: 460px"
+      ></div>
+      <div class="glabel" style="left: 1080px; top: 280px">
+        harness crate：核心
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 320px;
+          width: 210px;
+          height: 110px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>approval crate</b>
+        <div class="body">
+          <p>實作 Hook：工具執行前記錄，不在 allowed_tools 就拒絕</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 470px;
+          width: 210px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>openai crate</b>
+        <div class="body"><p>實作 Model：把對話送到 Gateway</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 620px;
+          width: 210px;
+          height: 90px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <b>模型服務（外部）</b>
+        <div class="body"><p>另一個 repo 的 Gateway</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 306px;
+          top: 320px;
+          width: 310px;
+          height: 400px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>AgentRuntime（agent crate）</b>
+        <div class="body">
+          <p>發事件給每個能力、收意圖</p>
+          <p>仲裁（O5）：停止優先，再問模型勝過答案；同層依能力名排序</p>
+          <p>執行前先問能力的 forbids，再問 Hook</p>
+          <p>Note 意圖存起來，併入下一次模型呼叫</p>
+          <p>管回合上限、取消與待回報的工具呼叫</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 320px;
+          width: 296px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>Loop、ToolCalling</b>
+        <div class="body">
+          <p>
+            已載入。把模型要的工具變成執行意圖，還有結果就再問模型；回合上限 8
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 460px;
+          width: 296px;
+          height: 110px;
+          background: #dff2df;
+          border: 2px dashed #2f7a3d;
+        "
+      >
+        <b>Planner</b>
+        <div class="body">
+          <p>
+            已寫好，尚未載入。計畫沒做完就不收答案，只開目前步驟的工具；提醒 3
+            次後停止
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 610px;
+          width: 296px;
+          height: 110px;
+          background: #dff2df;
+          border: 2px dashed #2f7a3d;
+        "
+      >
+        <b>計畫工具與 PlanBoard</b>
+        <div class="body">
+          <p>
+            已寫好，尚未載入。plan_set 設計畫，plan_done 跑已登記的
+            StepCheck，通過才算完成
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1086px;
+          top: 320px;
+          width: 272px;
+          height: 190px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>Capability 介面</b>
+        <div class="body">
+          <p>id、on_event（回傳意圖）</p>
+          <p>forbids：否決某次工具呼叫</p>
+          <p>意圖：再問模型、執行工具、答案、停止、Note</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1086px;
+          top: 560px;
+          width: 272px;
+          height: 160px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>MortalAgent、Work、Model、Tool、Hook</b>
+        <div class="body">
+          <p>
+            想一次、對話紀錄，以及模型、工具、Hook 三個介面；不依賴本專案其他
+            crate
+          </p>
+        </div>
+      </div>
+      <div class="label" style="left: 528px; top: 270px">組裝並執行</div>
+      <div class="label" style="left: 252px; top: 355px">查清單</div>
+      <div class="label" style="left: 252px; top: 500px">呼叫模型</div>
+      <div class="label" style="left: 149px; top: 585px">請求</div>
+      <div class="label" style="left: 636px; top: 350px">事件、意圖</div>
+      <div class="label" style="left: 636px; top: 495px">事件、意圖</div>
+      <div class="label" style="left: 640px; top: 645px">執行工具</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 780px;
+          width: 430px;
+          height: 160px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>混合型計畫（M8）</b>
+        <div class="body">
+          <p>
+            外層是短計畫，每一步內仍是
+            ReAct；只開目前步驟的工具，步驟要過檢查才算完成
+          </p>
+          <p>AgentRuntime 在叫 Hook 前先問 forbids</p>
+          <p>計畫上限 20 步、最多修正 2 次；主機可先放入計畫</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 486px;
+          top: 780px;
+          width: 430px;
+          height: 160px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>還沒做、不能宣稱的事</b>
+        <div class="body">
+          <p>CLI 沒載入 Planner，也沒有接真實的 StepCheck</p>
+          <p>沒有計畫時不會擋答案</p>
+          <p>對任務成效的影響沒有量測</p>
+          <p>Windows、macOS 與真實模型的測試尚未跑，只跑過 Linux</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 936px;
+          top: 780px;
+          width: 428px;
+          height: 160px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>圖例</b>
+        <div class="body">
+          <p>米色框：已載入、現有程式；橘色框：執行中樞</p>
+          <p>綠色虛線框：已寫好、測試過，但 CLI 尚未載入</p>
+          <p>灰框：外部</p>
+          <p>
+            agent 依賴 harness、capabilities、approval；cli 依賴
+            agent、openai；線略
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="page">
+      <svg width="1400" height="992">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="236"
+          y1="170"
+          x2="318"
+          y2="170"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="236"
+          y1="520"
+          x2="318"
+          y2="520"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="600"
+          y1="170"
+          x2="1138"
+          y2="170"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="600"
+          y1="270"
+          x2="1138"
+          y2="270"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="460"
+          y1="346"
+          x2="460"
+          y2="312"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="600"
+          y1="370"
+          x2="1138"
+          y2="370"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="600"
+          y1="455"
+          x2="718"
+          y2="455"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="600"
+          y1="600"
+          x2="718"
+          y2="600"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1040"
+          y1="455"
+          x2="1138"
+          y2="455"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1040"
+          y1="600"
+          x2="1138"
+          y2="600"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        目標：核心只留 MortalAgent，能力與排程各自一個 crate
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        harness 只留 MortalAgent、Work、Capability 與
+        Model、Tool、Hook，另加執行協定要用的型別。AgentRuntime 暫放既有的 agent
+        crate（P5，使用者 2026-11-17
+        核准）。下圖是編譯時的依賴方向，箭頭指向被依賴的一方。
+      </div>
+      <div class="foot" style="left: 22px; top: 966px; width: 1356px">
+        mortal agent｜第 2 頁／共 5 頁　　出處：各 crate 的
+        Cargo.toml；目標為設計，scheduler 尚無程式；決策 D1、D6、D7、D11、P4、P5
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 130px;
+          width: 200px;
+          height: 520px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>cli</b>
+        <div class="body">
+          <p>收命令、建立模型連線</p>
+          <p>要加命令（P02、P04）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 320px;
+          top: 130px;
+          width: 280px;
+          height: 80px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>openai crate</b>
+        <div class="body"><p>實作 Model；要加可靠度項目（R01）</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 320px;
+          top: 230px;
+          width: 280px;
+          height: 80px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>approval crate</b>
+        <div class="body"><p>實作 Hook；不動</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 320px;
+          top: 348px;
+          width: 280px;
+          height: 302px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>agent crate</b>
+        <div class="body">
+          <p>組裝：把核心與能力疊起來，加上任務庫與驗證</p>
+          <p>
+            AgentRuntime 暫放這裡（P5）：執行單次
+            Run、啟用與停用能力、取消、預算、仲裁意圖、執行受控效果、提交狀態與恢復；維護「同一時間只有一個有效執行者」
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 400px;
+          width: 320px;
+          height: 110px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>capabilities crate</b>
+        <div class="body">
+          <p>
+            已有迴圈、工具呼叫、計畫；要加驗證（V01）。登記處、解析器、快照有第二個使用者才建
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 550px;
+          width: 320px;
+          height: 100px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>scheduler crate</b>
+        <div class="body">
+          <p>排程算法、收件匣；選下一件事。單一執行的保證歸 AgentRuntime</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1140px;
+          top: 130px;
+          width: 224px;
+          height: 520px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>harness crate：核心</b>
+        <div class="body">
+          <p>
+            MortalAgent（AgentId、AgentIdentity、目標、CapabilityBinding）、Work、Capability
+            介面，加上既有的 Model、Tool、Hook
+          </p>
+          <p>
+            通用協定型別（P4）：事件（發生了什麼）、意圖（能力想做什麼）、受控效果（檢查後才真的做）
+          </p>
+          <p>不依賴本專案其他 crate</p>
+        </div>
+      </div>
+      <div class="label" style="left: 250px; top: 150px">建立模型</div>
+      <div class="label" style="left: 262px; top: 500px">呼叫</div>
+      <div class="label" style="left: 830px; top: 150px">實作 Model</div>
+      <div class="label" style="left: 830px; top: 250px">實作 Hook</div>
+      <div class="label" style="left: 468px; top: 320px">用 Hook</div>
+      <div class="label" style="left: 830px; top: 350px">直接用核心型別</div>
+      <div class="label" style="left: 636px; top: 435px">用能力</div>
+      <div class="label" style="left: 636px; top: 580px">用排程</div>
+      <div class="label" style="left: 1062px; top: 435px">依賴核心</div>
+      <div class="label" style="left: 1062px; top: 580px">依賴核心</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 700px;
+          width: 430px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>兩個新 crate</b>
+        <div class="body">
+          <p>capabilities 放迴圈、工具呼叫與能力載入（已建）</p>
+          <p>scheduler 放下一件事的算法（尚未建）</p>
+          <p>
+            依「不建立未使用
+            crate」，要放程式的那一步才建，同一個提交更新目錄地圖與結構檢查
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 486px;
+          top: 700px;
+          width: 430px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>依賴規則（要寫成檢查）</b>
+        <div class="body">
+          <p>
+            harness 不依賴本專案任何 crate；capabilities 與 scheduler 互不依賴
+          </p>
+          <p>登記處與解析器不依賴具體能力的實作，避免循環依賴</p>
+          <p>核心匯出名稱不設個數上限；看模組職責、介面穩定與依賴方向（P5）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 936px;
+          top: 700px;
+          width: 428px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>圖例</b>
+        <div class="body">
+          <p>米色框：沿用，不動</p>
+          <p>綠框：新增</p>
+          <p>橘框：改動</p>
+          <p>AgentRuntime 是「暫放」agent crate，之後可再拆</p>
+        </div>
+      </div>
+    </div>
+    <div class="page">
+      <svg width="1400" height="992">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="326"
+          y1="360"
+          x2="376"
+          y2="360"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="668"
+          y1="360"
+          x2="718"
+          y2="360"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1010"
+          y1="360"
+          x2="1060"
+          y2="360"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="865"
+          y1="230"
+          x2="865"
+          y2="298"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="865"
+          y1="420"
+          x2="865"
+          y2="478"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="718"
+          y1="535"
+          x2="670"
+          y2="535"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        能力載入：四個階段，由解析器選入，Run 開始留下快照
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        能力不是 Agent 身上的開關。系統先登記能力，Agent
+        取得資格，解析器依規則決定這次 Run
+        用哪些，真正要用時才初始化。解析器是確定的程式；模型可以建議，但不能自己增加能力或權限。
+      </div>
+      <div class="foot" style="left: 22px; top: 966px; width: 1356px">
+        mortal agent｜第 3 頁／共 5 頁　　出處：docs/design/mortal-agent.md
+        第二節；決策 D1–D3；目標設計，尚無程式
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 130px;
+          width: 290px;
+          height: 100px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>解析器的四項輸入</b>
+        <div class="body">
+          <p>
+            任務需求、Agent
+            的目標、能力之間的依賴、授權政策。同樣輸入一定得到同樣結果
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 300px;
+          width: 290px;
+          height: 120px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>① 可用 Available</b>
+        <div class="body">
+          <p>系統已登記這項能力。誰負責：登記處（Registry），記錄版本與依賴</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 378px;
+          top: 300px;
+          width: 290px;
+          height: 120px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>② 已取得 Acquired</b>
+        <div class="body">
+          <p>這個 Agent 有使用資格。誰負責：授權與設定管理</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 300px;
+          width: 290px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>③ 已綁定 Bound</b>
+        <div class="body">
+          <p>
+            這次 Run
+            決定要用。誰負責：解析器；依賴缺少、循環或授權不符就拒絕並說明原因
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1062px;
+          top: 300px;
+          width: 290px;
+          height: 120px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>④ 已啟用 Activated</b>
+        <div class="body">
+          <p>真正需要時才初始化並使用。誰負責：AgentRuntime</p>
+        </div>
+      </div>
+      <div class="note" style="left: 36px; top: 430px; width: 1320px">
+        ① → ②：取得資格　　② → ③：解析器選入　　③ → ④：需要時才啟用
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 480px;
+          width: 290px;
+          height: 110px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>能力快照 Snapshot</b>
+        <div class="body">
+          <p>Run 開始時記下：用了哪些能力、版本、設定、解析結果；有版本號</p>
+        </div>
+      </div>
+      <div class="label" style="left: 873px; top: 440px">Run 開始記下</div>
+      <div
+        class="box"
+        style="
+          left: 378px;
+          top: 480px;
+          width: 290px;
+          height: 110px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>快照政策</b>
+        <div class="body">
+          <p>
+            凍結（Frozen）：整個 Run
+            用同一份，現在只做這個。動態（Dynamic）：只在安全邊界換新版本並留紀錄，先預留
+          </p>
+        </div>
+      </div>
+      <div class="label" style="left: 682px; top: 515px">政策</div>
+      <div
+        class="group"
+        style="left: 36px; top: 640px; width: 1328px; height: 200px"
+      ></div>
+      <div class="glabel" style="left: 50px; top: 630px">
+        三種不同的操作，作用在不同階段，不能混用
+      </div>
+      <div
+        class="box"
+        style="
+          left: 56px;
+          top: 665px;
+          width: 420px;
+          height: 150px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>停用 Deactivate</b>
+        <div class="body">
+          <p>
+            作用在「已啟用」。能力暫時沒工作且沒有未完成的操作時，釋放執行資源，狀態保留
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 490px;
+          top: 665px;
+          width: 420px;
+          height: 150px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>解除綁定 Unbind</b>
+        <div class="body">
+          <p>
+            作用在「已綁定」。Run 結束，或到合法的重組檢查點，從這次 Run
+            的能力組合移除
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 924px;
+          top: 665px;
+          width: 420px;
+          height: 150px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>撤銷授權 Revoke</b>
+        <div class="body">
+          <p>
+            作用在「已取得」。授權被收回，Agent 失去資格；立刻擋住新的受保護操作
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 866px;
+          width: 1328px;
+          height: 60px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b
+          >重點：有未完成的工具呼叫或待處理的副作用時，不能銷毀必要資訊；取消不代表副作用已回復。</b
+        >
+      </div>
+    </div>
+    <div class="page">
+      <svg width="1400" height="992">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="156"
+          y1="282"
+          x2="156"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="374"
+          y1="282"
+          x2="374"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="592"
+          y1="282"
+          x2="592"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="810"
+          y1="282"
+          x2="810"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1028"
+          y1="282"
+          x2="1028"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1246"
+          y1="282"
+          x2="1246"
+          y2="348"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="206"
+          y1="540"
+          x2="206"
+          y2="608"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="534"
+          y1="540"
+          x2="534"
+          y2="608"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="862"
+          y1="540"
+          x2="862"
+          y2="608"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1190"
+          y1="540"
+          x2="1190"
+          y2="608"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        能力提出意圖，執行環境才真的動手
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        迴圈、工具呼叫、驗證、協調、檢索、排程都是能力，彼此不必一層包一層。能力把「發生了什麼」報成事件、把「想做什麼」提成意圖；AgentRuntime
+        檢查授權、預算與取消後，才執行受控效果，結果再變回事件（P4）。
+      </div>
+      <div class="foot" style="left: 22px; top: 966px; width: 1356px">
+        mortal agent｜第 4 頁／共 5 頁　　出處：docs/design/mortal-agent.md
+        第二節「執行協定」；部分已有程式（M3）；決策 D1、D6、D10、P4、P5、P8
+      </div>
+      <div
+        class="group"
+        style="left: 36px; top: 140px; width: 1328px; height: 160px"
+      ></div>
+      <div class="glabel" style="left: 50px; top: 130px">
+        能力：各自獨立，新增一項不用改執行環境
+      </div>
+      <div
+        class="box"
+        style="
+          left: 56px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>迴圈能力</b>
+        <div class="body">
+          <p>還有工具結果，就提出「再想一次」；直到做完或超過回合上限</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 274px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>工具呼叫能力</b>
+        <div class="body"><p>把模型要用的工具，變成「執行工具」的意圖</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 492px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>驗證能力</b>
+        <div class="body"><p>檢查成果，回報通過、未通過或無法判定</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 710px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <b>協調能力</b>
+        <div class="body"><p>提出「建立工人」的意圖（可選）</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 928px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <b>檢索能力</b>
+        <div class="body"><p>提出「查資料」的意圖（可選）</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1146px;
+          top: 165px;
+          width: 200px;
+          height: 115px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>排程能力</b>
+        <div class="body"><p>提出「下一件做哪個」的意圖（可選）</p></div>
+      </div>
+      <div class="note" style="left: 170px; top: 308px; width: 190px">
+        向下是意圖，向上是事件
+      </div>
+      <div
+        class="group"
+        style="left: 36px; top: 350px; width: 1328px; height: 190px"
+      ></div>
+      <div class="glabel" style="left: 50px; top: 340px">
+        AgentRuntime：通用的執行環境，不認識任何一項能力的名字（暫放 agent
+        crate，P5）
+      </div>
+      <div
+        class="box"
+        style="
+          left: 56px;
+          top: 385px;
+          width: 300px;
+          height: 125px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>① 收到意圖</b>
+        <div class="body"><p>能力提出請求；請求本身不會生效</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 384px;
+          top: 385px;
+          width: 300px;
+          height: 125px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>② 檢查</b>
+        <div class="body">
+          <p>授權有沒有被撤銷、預算夠不夠、有沒有被取消</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 712px;
+          top: 385px;
+          width: 300px;
+          height: 125px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>③ 仲裁</b>
+        <div class="body">
+          <p>意圖衝突時用確定的規則裁決，不問模型；硬性約束與授權優先（O5）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1040px;
+          top: 385px;
+          width: 300px;
+          height: 125px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>④ 執行受控效果</b>
+        <div class="body"><p>真的去做；結果變成事件，還給能力</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 56px;
+          top: 610px;
+          width: 300px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>授權與紀錄（Hook）</b>
+        <div class="body">
+          <p>
+            執行前查任務的 allowed_tools，清單外直接拒絕並記錄；不做人工批准
+          </p>
+        </div>
+      </div>
+      <div class="label" style="left: 214px; top: 565px">查授權</div>
+      <div
+        class="box"
+        style="
+          left: 384px;
+          top: 610px;
+          width: 300px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>MortalAgent 與模型</b>
+        <div class="body">
+          <p>想一次：把對話與工具清單送給模型，收回覆；隨時可被叫停</p>
+        </div>
+      </div>
+      <div class="label" style="left: 542px; top: 565px">想一次</div>
+      <div
+        class="box"
+        style="
+          left: 712px;
+          top: 610px;
+          width: 300px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>工具與外部世界</b>
+        <div class="body"><p>寫檔、呼叫服務；可能做到一半就崩潰或逾時</p></div>
+      </div>
+      <div class="label" style="left: 870px; top: 565px">執行工具</div>
+      <div
+        class="box"
+        style="
+          left: 1040px;
+          top: 610px;
+          width: 300px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>狀態與紀錄</b>
+        <div class="body">
+          <p>任務庫與執行紀錄；每筆工具操作都記下目前的狀態</p>
+        </div>
+      </div>
+      <div class="label" style="left: 1198px; top: 565px">寫入、提交</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 750px;
+          width: 430px;
+          height: 180px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>一層包一層還在嗎</b>
+        <div class="body">
+          <p>還在，但只是迴圈與工具呼叫的實作方式</p>
+          <p>
+            驗證、協調、檢索介入的時機各不相同，硬套成包裝，每加一項就要重想順序與誰說了算
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 486px;
+          top: 750px;
+          width: 430px;
+          height: 180px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>工具操作的五種狀態（P8）</b>
+        <div class="body">
+          <p>已準備、已送出、成功、失敗、結果未知</p>
+          <p>崩潰或逾時沒收到結果，記為「結果未知」，不是失敗</p>
+          <p>是否重試，看工具能不能重複執行而結果相同，或能不能查狀態</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 936px;
+          top: 750px;
+          width: 428px;
+          height: 180px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>兩條鐵則</b>
+        <div class="body">
+          <p>每個工具要求都一定有一筆紀錄；取消、被拒、失敗也補</p>
+          <p>沒收到結果不能當成安全重試；停止鈕任何時候都有效</p>
+        </div>
+      </div>
+    </div>
+    <div class="page">
+      <svg width="1400" height="992">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="340"
+          y1="200"
+          x2="376"
+          y2="200"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="682"
+          y1="200"
+          x2="718"
+          y2="200"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1024"
+          y1="200"
+          x2="1060"
+          y2="200"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1213"
+          y1="262"
+          x2="1213"
+          y2="318"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="376"
+          y1="380"
+          x2="340"
+          y2="380"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="718"
+          y1="380"
+          x2="682"
+          y2="380"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1060"
+          y1="380"
+          x2="1024"
+          y2="380"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="187"
+          y1="442"
+          x2="187"
+          y2="498"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="340"
+          y1="560"
+          x2="376"
+          y2="560"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="871"
+          y1="498"
+          x2="871"
+          y2="442"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1024"
+          y1="560"
+          x2="1060"
+          y2="560"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        排程：同時有好幾件事，每一步用什麼算法選下一件
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        優先級全部由程式與算法決定，不讓模型估，因為模型每次估的值可能不同，順序就不能重現。外部請求只能附「自稱的急與重要」（PriorityClaim），不能決定結果。一次只做一件，做完才重選；執行中新來的請求只進收件匣，不打斷（取消例外）。
+      </div>
+      <div class="foot" style="left: 22px; top: 966px; width: 1356px">
+        mortal agent｜第 5 頁／共 5 頁　　出處：docs/design/mortal-agent.md
+        第三節；決策 D4–D6；目標設計，尚無程式；解鎖價值與成本算法尚未設計（O4）
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 140px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>收件匣</b>
+        <div class="body">
+          <p>
+            控制命令（第一版只有取消）和任務放在一起，每件發遞增序號，不用時間戳
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 378px;
+          top: 140px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>① 授權與硬約束</b>
+        <div class="body">
+          <p>沒授權、超過預算、違反硬限制：拒收並說明原因</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 140px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>② 身分與目標</b>
+        <div class="body">
+          <p>不在這個 Agent 職責與目標內：拒收並說明原因</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1062px;
+          top: 140px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>③ 依賴圖</b>
+        <div class="body">
+          <p>必須無循環，有就拒收並列出循環（深度優先加三色標記）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 320px;
+          width: 302px;
+          height: 120px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <b>⑦ 可信的預估成本</b>
+        <div class="body">
+          <p>算法與資料來源未設計；成本未知就視為平手，不用虛構數字</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 378px;
+          top: 320px;
+          width: 302px;
+          height: 120px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <b>⑥ 解鎖價值</b>
+        <div class="body">
+          <p>
+            做完這件能讓多少重要任務變成可做。算法未設計；沒有可信資料就視為平手
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 320px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>⑤ 重要性與急迫性</b>
+        <div class="body">
+          <p>分開算出四個象限，再做優先級繼承（從後往前掃一次）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1062px;
+          top: 320px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>④ 可做的任務</b>
+        <div class="body"><p>只留前置任務都已完成的</p></div>
+      </div>
+      <div class="label" style="left: 1221px; top: 281px">無循環</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 500px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>⑧ 先來先做</b>
+        <div class="body">
+          <p>前面都平手時，收件序號小的先做；取最小一次掃完（O(n)）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 378px;
+          top: 500px;
+          width: 302px;
+          height: 120px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>執行</b>
+        <div class="body">
+          <p>一次只做一件（演員模式），做完才重選；取消走 CancellationToken</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 720px;
+          top: 500px;
+          width: 302px;
+          height: 120px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>優先級政策 PriorityPolicy</b>
+        <div class="body">
+          <p>
+            急迫性：可信截止時間、服務水準、剩餘時間、事件嚴重度。重要性：目標、任務影響、硬依賴
+          </p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1062px;
+          top: 500px;
+          width: 302px;
+          height: 120px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>象限（小的先做）</b>
+        <div class="body">
+          <p>0 急且重要　1 重要不急　2 急不重要　3 不急也不重要</p>
+        </div>
+      </div>
+      <div class="label" style="left: 195px; top: 461px">平手時</div>
+      <div class="label" style="left: 879px; top: 461px">可信資料</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 700px;
+          width: 430px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>例子：A 要等 B 做完，C 是急但不重要</b>
+        <div class="body">
+          <p>A 重要不急（象限 1）；B 不急也不重要（3）；C 急不重要（2）</p>
+          <p>不做繼承：C、B、A。重要的 A 被拖到最後（優先級反轉）</p>
+          <p>做繼承：B 繼承 A 的象限變 1，比 C 先。順序 B、A、C</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 486px;
+          top: 700px;
+          width: 430px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>誰說了算</b>
+        <div class="body">
+          <p>外部自稱的急與重要只是參考，不能直接決定</p>
+          <p>只有可信規則承認某個來源時，才影響結果</p>
+          <p>沒有可信截止時間就暫當不急（P1，未經使用者確認）</p>
+          <p>「急」的門檻數值未訂（O3）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 936px;
+          top: 700px;
+          width: 428px;
+          height: 200px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <b>第一版不做</b>
+        <div class="body">
+          <p>防飢餓、搶占、暫停、重試：列為已知缺口（P2）</p>
+          <p>高優先的新任務最多等當前這件做完</p>
+          <p>演算法工作量是教科書結論，本案沒實測</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

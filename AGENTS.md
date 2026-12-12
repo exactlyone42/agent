@@ -24,7 +24,7 @@
 - 設計原則（使用者 2026-10-29 定）：每一步流程都要切割並封裝，遵守 SOLID（五條物件導向設計原則）、低耦合高內聚（部件少牽連、內部職責集中）。程式巢狀（層層包在裡面的 if、迴圈）最好一層、最多兩層，複雜邏輯才可三層；不寫 callback hell（回呼層層嵌套）與 if-else 地獄。能提早返回（條件不符就立刻離開函式）就不用 else，只有語意上真的適合才用 match（Rust 依值分支的語法）。由 clippy（Rust 的程式檢查工具）的 excessive_nesting（門檻 3）與 redundant_else 在 gate 擋；細則見 docs/standards/engineering-standards.md「設計原則」列。
 
 - mortal agent（使用者 2026-11-16 定）：最新架構名稱叫 mortal agent，指有身分與目標的 Agent；專案與 repo 不改名。迴圈（模型反覆思考直到做完）、工具呼叫（模型請程式代為執行工具）、批准、排程統一稱「能力」。新增 `capabilities` 與 `scheduler` 兩個 crate 已獲同意，在要放程式的步驟才建（見 PLAN.md「mortal agent 實作步驟」）。所有優先級判斷用程式與算法實現，每個算法先文件化並寫取捨（見 docs/design/mortal-agent.md）。凡事要有記錄且夠白話，盡量用 PAR、AAR、ORID、PDCA、YWT、GRAI 這六種固定格式寫記事；格式與位置見 docs/standards/records.md。
-- 現況與目標分開（使用者 2026-11-18 定）：現況圖與現況文件只描述已存在的程式，不為目標而改寫；目標圖與目標文件只描述設計。每次推版（合併或發版）都要同步更新現況圖與現況文件，使之對上當時的程式。圖檔：現況 `docs/diagrams/current-class-diagram.pdf` 與 `docs/diagrams/mortal-agent-architecture.pdf` 第 1 頁；目標 `docs/diagrams/target-architecture.pdf`、`docs/diagrams/target-class-diagram.pdf`。目標圖需有架構圖及類別圖兩種。
+- 現況與目標分開（使用者 2026-11-18 定）：現況圖與現況文件只描述已存在的程式，不為目標而改寫；目標圖與目標文件只描述設計。每次推版（合併或發版）都要同步更新現況圖與現況文件，使之對上當時的程式。圖檔：現況 `docs/diagrams/current-class-diagram.pdf` 與 `docs/diagrams/mortal-agent-architecture.pdf` 第 1 頁、`docs/diagrams/current-sequence-diagram.pdf`；目標 `docs/diagrams/target-architecture.pdf`、`docs/diagrams/target-class-diagram.pdf`、`docs/diagrams/target-sequence-diagram.pdf`。目標圖需有架構圖、類別圖、循序圖三種。圖的原始檔是同名 `.html`，改圖改它再用 Chrome 印成 PDF。
 - 開工說明（使用者 2026-11-18 定）：每次開工前先對使用者說明三件事：現況（現在程式與文件是什麼樣子）、打算完成的功能（做完會多出什麼）、會異動的範圍（哪些 crate、檔案、文件與圖）；格式見 docs/standards/records.md 的「開工說明」。
 
 ## 檔案放哪裡

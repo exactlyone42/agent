@@ -209,7 +209,7 @@ P01、P02、P04、P07 及[架構文件](docs/design/architecture.md)已分散列
 
 ### Agent 與 Gateway 的分工（使用者 2026-10-28 定，已對照 Gateway 程式碼）
 
-架構圖：[mortal agent 架構圖（PDF）](docs/diagrams/mortal-agent-architecture.pdf)，第 1 頁現況、第 2 頁目標與依賴、第 3–6 頁能力載入、任務路徑、排程、比賽版（第 6 頁已移出本案）。企業版 Agent 只裝一個 Gateway 連線（OpenAI 格式），帶 Gateway 發的虛擬金鑰（發給個人、可撤銷的代用金鑰）連公司 Gateway；不在 Agent 內另建「模型集線器」。
+架構圖：[mortal agent 架構圖（PDF）](docs/diagrams/mortal-agent-architecture.pdf)，第 1 頁現況、第 2 頁目標與依賴、第 3–5 頁能力載入、任務路徑、排程。企業版 Agent 只裝一個 Gateway 連線（OpenAI 格式），帶 Gateway 發的虛擬金鑰（發給個人、可撤銷的代用金鑰）連公司 Gateway；不在 Agent 內另建「模型集線器」。
 
 - Gateway 負責：身分與金鑰（每人一把、可撤銷）、排隊與保留容量、路由與健康切換、Anthropic／OpenAI／Gemini 等各家格式轉換、公司內部模型（vLLM、Ollama 這類自行架設的模型服務）、記帳與稽核。
 - Agent 負責：對話迴圈、工具、批准、任務紀錄、結果驗收。

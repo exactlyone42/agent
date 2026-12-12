@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>target-sequence-diagram</title>
+    <style>
+      @page {
+        size: 1400px 1032px;
+        margin: 0;
+        background: #fff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-family: "Noto Sans CJK TC", sans-serif;
+        color: #2b2416;
+      }
+      .page {
+        position: relative;
+        width: 1400px;
+        height: 1032px;
+        background: #fffaf0;
+        overflow: hidden;
+      }
+      .page div {
+        position: absolute;
+      }
+      .page svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .title {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .foot,
+      .note {
+        font-size: 11.5px;
+      }
+      .group {
+        border: 1.5px dashed #c9a75c;
+        border-radius: 12px;
+      }
+      .glabel {
+        font-size: 13px;
+        font-weight: 700;
+        background: #fffaf0;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+      .label {
+        font-size: 11.5px;
+        background: #fffaf0;
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+      .box {
+        border-radius: 7px;
+        text-align: center;
+        padding: 6px 10px;
+        overflow: hidden;
+      }
+      .box b {
+        display: block;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .stereo {
+        position: static !important;
+        font-size: 10px;
+      }
+      .box .body {
+        position: static;
+        text-align: left;
+        border-top: 1px solid #0003;
+        margin-top: 4px;
+        padding-top: 4px;
+      }
+      .box p {
+        font-size: 11.5px;
+        line-height: 1.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <svg width="1400" height="1032">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="104.44444444444444"
+          y1="166"
+          x2="104.44444444444444"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="253.33333333333331"
+          y1="166"
+          x2="253.33333333333331"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="166"
+          x2="402.22222222222223"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="551.1111111111111"
+          y1="166"
+          x2="551.1111111111111"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="700.0"
+          y1="166"
+          x2="700.0"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="848.8888888888889"
+          y1="166"
+          x2="848.8888888888889"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="997.7777777777777"
+          y1="166"
+          x2="997.7777777777777"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="1146.6666666666665"
+          y1="166"
+          x2="1146.6666666666665"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="1295.5555555555554"
+          y1="166"
+          x2="1295.5555555555554"
+          y2="988"
+          stroke="#c9a75c"
+          stroke-width="1.5"
+          stroke-dasharray="4 5"
+        />
+        <line
+          x1="104.44444444444444"
+          y1="204"
+          x2="253.33333333333331"
+          y2="204"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="253.33333333333331"
+          y1="248"
+          x2="997.7777777777777"
+          y2="248"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="253.33333333333331"
+          y1="292"
+          x2="402.22222222222223"
+          y2="292"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="336"
+          x2="551.1111111111111"
+          y2="336"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="551.1111111111111"
+          y1="380"
+          x2="402.22222222222223"
+          y2="380"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="424"
+          x2="700.0"
+          y2="424"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="700.0"
+          y1="468"
+          x2="402.22222222222223"
+          y2="468"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="512"
+          x2="997.7777777777777"
+          y2="512"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="551.1111111111111"
+          y1="556"
+          x2="402.22222222222223"
+          y2="556"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="600"
+          x2="848.8888888888889"
+          y2="600"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="644"
+          x2="1146.6666666666665"
+          y2="644"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="688"
+          x2="848.8888888888889"
+          y2="688"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="551.1111111111111"
+          y1="776"
+          x2="402.22222222222223"
+          y2="776"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="820"
+          x2="1295.5555555555554"
+          y2="820"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1295.5555555555554"
+          y1="864"
+          x2="402.22222222222223"
+          y2="864"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="908"
+          x2="997.7777777777777"
+          y2="908"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="402.22222222222223"
+          y1="952"
+          x2="104.44444444444444"
+          y2="952"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        目標循序圖：一次任務
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        這是目標設計。由上往下是時間順序；綠色還沒有程式，橘色已有但要改。
+      </div>
+      <div class="foot" style="left: 22px; top: 1006px; width: 1356px">
+        出處：docs/design/mortal-agent.md；loops/agent-platform/ 的
+        R01、V01、Q01；2026-12-12 版
+      </div>
+      <div
+        style="
+          left: 930px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      ></div>
+      <div class="note" style="left: 955px; top: 24px; width: 80px">新增</div>
+      <div
+        style="
+          left: 1035px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      ></div>
+      <div class="note" style="left: 1060px; top: 24px; width: 80px">要改</div>
+      <div
+        style="
+          left: 1140px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      ></div>
+      <div class="note" style="left: 1165px; top: 24px; width: 80px">不動</div>
+      <div
+        style="
+          left: 1245px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      ></div>
+      <div class="note" style="left: 1270px; top: 24px; width: 80px">
+        之後做
+      </div>
+      <div
+        class="box"
+        style="
+          left: 38px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>CLI 或桌面</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 186.88888888888886px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>scheduler</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 335.77777777777777px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>AgentRuntime</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 484.66666666666663px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>能力</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 633.5555555555555px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>OpenAi → Gateway</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 782.4444444444445px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>授權與紀錄閘門</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 931.3333333333333px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>TaskStore</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1080.2222222222222px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <b>工具</b>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1229.111111111111px;
+          top: 118px;
+          width: 132.88888888888889px;
+          height: 48px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <b>驗證能力</b>
+      </div>
+      <div class="label" style="left: 114.44444444444444px; top: 185px">
+        1. 送出任務（收件匣給序號）
+      </div>
+      <div class="label" style="left: 263.3333333333333px; top: 229px">
+        2. 寫入任務紀錄
+      </div>
+      <div class="label" style="left: 263.3333333333333px; top: 273px">
+        3. 一次交一件
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 317px">
+        4. 事件 TaskReceived
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 361px">
+        5. 意圖 AskModel
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 405px">
+        6. complete；壞呼叫重送、有界重試
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 449px">
+        7. 回覆＋token 與耗時
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 493px">
+        8. 記用量
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 537px">
+        9. 意圖 CallTool
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 581px">
+        10. 檢查授權、記意圖
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 625px">
+        11. 執行（可中斷、結果有上限）
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 669px">
+        12. 記回執
+      </div>
+      <div
+        class="label"
+        style="
+          left: 332.22222222222223px;
+          top: 722px;
+          border: 1px solid #7a5212;
+          border-radius: 5px;
+        "
+      >
+        13. 快到時限：停用工具，要摘要
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 757px">
+        14. 意圖 Answer
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 801px">
+        15. 事件：答案已提出；執行檢查
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 845px">
+        16. 問題單；不通過就定點修正（有上限）
+      </div>
+      <div class="label" style="left: 412.22222222222223px; top: 889px">
+        17. 寫最後狀態與證據
+      </div>
+      <div class="label" style="left: 114.44444444444444px; top: 933px">
+        18. 結果與事件（帶版本號）
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>target-class-diagram</title>
+    <style>
+      @page {
+        size: 1400px 960px;
+        margin: 0;
+        background: #fff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-family: "Noto Sans CJK TC", sans-serif;
+        color: #2b2416;
+      }
+      .page {
+        position: relative;
+        width: 1400px;
+        height: 960px;
+        background: #fffaf0;
+        overflow: hidden;
+      }
+      .page div {
+        position: absolute;
+      }
+      .page svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .title {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      .foot,
+      .note {
+        font-size: 11.5px;
+      }
+      .group {
+        border: 1.5px dashed #c9a75c;
+        border-radius: 12px;
+      }
+      .glabel {
+        font-size: 13px;
+        font-weight: 700;
+        background: #fffaf0;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+      .label {
+        font-size: 11.5px;
+        background: #fffaf0;
+        padding: 0 4px;
+        white-space: nowrap;
+      }
+      .box {
+        border-radius: 7px;
+        text-align: center;
+        padding: 6px 10px;
+        overflow: hidden;
+      }
+      .box b {
+        display: block;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .stereo {
+        position: static !important;
+        font-size: 10px;
+      }
+      .box .body {
+        position: static;
+        text-align: left;
+        border-top: 1px solid #0003;
+        margin-top: 4px;
+        padding-top: 4px;
+      }
+      .box p {
+        font-size: 11.5px;
+        line-height: 1.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <svg width="1400" height="960">
+        <defs>
+          <marker
+            id="a"
+            markerWidth="10"
+            markerHeight="10"
+            refX="8"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0 0L9 4L0 8z" fill="#7a5212" />
+          </marker>
+        </defs>
+        <line
+          x1="167"
+          y1="212"
+          x2="167"
+          y2="256"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="200"
+          y1="412"
+          x2="200"
+          y2="448"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="580"
+          y1="412"
+          x2="580"
+          y2="448"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="940"
+          y1="412"
+          x2="940"
+          y2="448"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1082"
+          y1="163"
+          x2="1240"
+          y2="242"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="380"
+          y1="700"
+          x2="380"
+          y2="738"
+          stroke="#7a5212"
+          stroke-width="2"
+          stroke-dasharray="6 4"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="792"
+          y1="700"
+          x2="792"
+          y2="738"
+          stroke="#7a5212"
+          stroke-width="2"
+          stroke-dasharray="6 4"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="1240"
+          y1="700"
+          x2="1240"
+          y2="752"
+          stroke="#7a5212"
+          stroke-width="2"
+          stroke-dasharray="6 4"
+          marker-end="url(#a)"
+        />
+        <line
+          x1="570"
+          y1="700"
+          x2="570"
+          y2="738"
+          stroke="#7a5212"
+          stroke-width="2"
+          marker-end="url(#a)"
+        />
+      </svg>
+      <div class="title" style="left: 22px; top: 16px; width: 1360px">
+        目標類別圖：加上能力之後的 crate 與型別
+      </div>
+      <div class="sub" style="left: 22px; top: 62px; width: 1356px">
+        箭頭由使用的一方指向被使用的一方，虛線表示「實作該介面」。agent
+        依賴下面所有 crate，線略。型別名稱與欄位為草稿，實作以編譯結果為準。
+      </div>
+      <div class="foot" style="left: 22px; top: 934px; width: 1356px">
+        出處：docs/design/mortal-agent.md；2026-12-12 版
+      </div>
+      <div
+        style="
+          left: 930px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      ></div>
+      <div class="note" style="left: 955px; top: 24px; width: 80px">新增</div>
+      <div
+        style="
+          left: 1035px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      ></div>
+      <div class="note" style="left: 1060px; top: 24px; width: 80px">要改</div>
+      <div
+        style="
+          left: 1140px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      ></div>
+      <div class="note" style="left: 1165px; top: 24px; width: 80px">不動</div>
+      <div
+        style="
+          left: 1245px;
+          top: 28px;
+          width: 16px;
+          height: 10px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      ></div>
+      <div class="note" style="left: 1270px; top: 24px; width: 80px">
+        之後做
+      </div>
+      <div
+        class="group"
+        style="left: 22px; top: 112px; width: 1060px; height: 100px"
+      ></div>
+      <div class="glabel" style="left: 36px; top: 102px">cli crate</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 126px;
+          width: 1032px;
+          height: 74px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">
+          «run、status、events；要加 version、list、result、cancel、resume»
+        </div>
+        <b>命令與輸出</b>
+        <div class="body">
+          <p>
+            Request：endpoint、model、task。run_command 建立 OpenAi 連線並交給
+            agent
+          </p>
+        </div>
+      </div>
+      <div
+        class="group"
+        style="left: 22px; top: 244px; width: 1060px; height: 168px"
+      ></div>
+      <div class="glabel" style="left: 36px; top: 234px">agent crate</div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 258px;
+          width: 255px;
+          height: 140px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«M3 已有»</div>
+        <b>AgentRuntime</b>
+        <div class="body">
+          <p>事件佇列、仲裁、執行效果</p>
+          <p>要加：授權檢查、時間預算、</p>
+          <p>能力快照</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 305px;
+          top: 258px;
+          width: 240px;
+          height: 140px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«任務流程»</div>
+        <b>task.rs</b>
+        <div class="body">
+          <p>組裝 AgentRuntime</p>
+          <p>FileTask：allowed_tools</p>
+          <p>要加：Planner 開關、檢查</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 559px;
+          top: 258px;
+          width: 250px;
+          height: 140px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«M6»</div>
+        <b>TaskStore</b>
+        <div class="body">
+          <p>任務、事件、回執</p>
+          <p>要加：用量、schema_version、</p>
+          <p>排隊與依賴欄位</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 823px;
+          top: 258px;
+          width: 245px;
+          height: 140px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«實作 ApprovalStore»</div>
+        <b>TaskApprovals</b>
+        <div class="body"><p>把工具意圖與回執記進任務庫</p></div>
+      </div>
+      <div class="label" style="left: 175px; top: 225px">呼叫</div>
+      <div
+        class="group"
+        style="left: 22px; top: 450px; width: 400px; height: 250px"
+      ></div>
+      <div class="glabel" style="left: 36px; top: 440px">
+        capabilities crate
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 464px;
+          width: 180px;
+          height: 100px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«實作 Capability»</div>
+        <b>Loop、ToolCalling</b>
+        <div class="body"><p>回合上限、提工具意圖</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 228px;
+          top: 464px;
+          width: 180px;
+          height: 100px;
+          background: #dff2df;
+          border: 2px dashed #2f7a3d;
+        "
+      >
+        <div class="stereo">«實作 Capability»</div>
+        <b>Planner、PlanBoard</b>
+        <div class="body"><p>V01 接上 CLI</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 578px;
+          width: 180px;
+          height: 108px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <div class="stereo">«V01»</div>
+        <b>Verification</b>
+        <div class="body">
+          <p>收：答案已提出</p>
+          <p>提：執行檢查、要求修正</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 228px;
+          top: 578px;
+          width: 180px;
+          height: 108px;
+          background: #efefea;
+          border: 2px dashed #77808a;
+        "
+      >
+        <div class="stereo">«有第二個使用者才建»</div>
+        <b>Registry、Resolver、Snapshot</b>
+        <div class="body"><p>選出能力綁定</p></div>
+      </div>
+      <div
+        class="group"
+        style="left: 450px; top: 450px; width: 240px; height: 250px"
+      ></div>
+      <div class="glabel" style="left: 464px; top: 440px">
+        scheduler crate（Q01）
+      </div>
+      <div
+        class="box"
+        style="
+          left: 464px;
+          top: 464px;
+          width: 212px;
+          height: 222px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <div class="stereo">«M4、M5»</div>
+        <b>排程（純算法）</b>
+        <div class="body">
+          <p>Request、Task、Decision</p>
+          <p>PriorityPolicy、Inbox</p>
+          <p>select_next、ready_tasks</p>
+          <p>propagate_priority</p>
+          <p>find_cycle、passes_filters</p>
+        </div>
+      </div>
+      <div
+        class="group"
+        style="left: 718px; top: 450px; width: 364px; height: 250px"
+      ></div>
+      <div class="glabel" style="left: 732px; top: 440px">approval crate</div>
+      <div
+        class="box"
+        style="
+          left: 732px;
+          top: 464px;
+          width: 336px;
+          height: 222px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«實作 Hook»</div>
+        <b>ApprovalGate&lt;S&gt;</b>
+        <div class="body">
+          <p>ApprovalStore（trait）、Policy、Claim、Fault</p>
+          <p>執行前記意圖、查清單</p>
+          <p>執行後記回執、限制呼叫次數</p>
+          <p>不等人批准</p>
+        </div>
+      </div>
+      <div class="label" style="left: 208px; top: 421px">組裝</div>
+      <div class="label" style="left: 588px; top: 421px">選下一件</div>
+      <div class="label" style="left: 948px; top: 421px">掛成 Hook</div>
+      <div
+        class="group"
+        style="left: 1100px; top: 244px; width: 280px; height: 456px"
+      ></div>
+      <div class="glabel" style="left: 1114px; top: 234px">openai crate</div>
+      <div
+        class="box"
+        style="
+          left: 1114px;
+          top: 258px;
+          width: 252px;
+          height: 428px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«R01»</div>
+        <b>OpenAi</b>
+        <div class="body">
+          <p>endpoint、model、金鑰、逾時</p>
+          <p>complete：送請求、解析回覆</p>
+          <p>要加：壞呼叫偵測與重送</p>
+          <p>要加：依錯誤類型有界重試</p>
+          <p>要加：token 與耗時</p>
+          <p>要加：協定一致性測試</p>
+          <p>要加：模型設定檔</p>
+        </div>
+      </div>
+      <div class="label" style="left: 1169px; top: 193.5px">建立連線</div>
+      <div
+        class="group"
+        style="left: 22px; top: 740px; width: 1358px; height: 182px"
+      ></div>
+      <div class="glabel" style="left: 36px; top: 730px">
+        harness crate（核心，不依賴本專案其他 crate）
+      </div>
+      <div
+        class="box"
+        style="
+          left: 36px;
+          top: 754px;
+          width: 200px;
+          height: 154px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«已有»</div>
+        <b>MortalAgent、Work</b>
+        <div class="body">
+          <p>身分、目標、能力綁定</p>
+          <p>一件工作與對話紀錄</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 248px;
+          top: 754px;
+          width: 200px;
+          height: 154px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«trait»</div>
+        <b>Capability</b>
+        <div class="body"><p>id、on_event、forbids</p></div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 460px;
+          top: 754px;
+          width: 230px;
+          height: 154px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«要加驗證用的»</div>
+        <b>Event、Intent、Effect</b>
+        <div class="body">
+          <p>Event 加：答案已提出、檢查已回報</p>
+          <p>Intent、Effect 加：執行檢查</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 702px;
+          top: 754px;
+          width: 180px;
+          height: 154px;
+          background: #fff0d2;
+          border: 2px solid #7a5212;
+        "
+      >
+        <div class="stereo">«trait»</div>
+        <b>Hook、Tool</b>
+        <div class="body">
+          <p>on_dispatch、on_outcome</p>
+          <p>spec、call</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 894px;
+          top: 754px;
+          width: 200px;
+          height: 154px;
+          background: #dff2df;
+          border: 2px solid #2f7a3d;
+        "
+      >
+        <div class="stereo">«V01»</div>
+        <b>Check、Finding</b>
+        <div class="body">
+          <p>執行後回問題單</p>
+          <p>位置、證據、是否成立</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="
+          left: 1106px;
+          top: 754px;
+          width: 260px;
+          height: 154px;
+          background: #ffd9a0;
+          border: 2px solid #b4561c;
+        "
+      >
+        <div class="stereo">«用量要加欄位»</div>
+        <b>Model（trait）</b>
+        <div class="body">
+          <p>complete(messages, tools)</p>
+          <p>回覆帶 token 與耗時</p>
+        </div>
+      </div>
+      <div class="label" style="left: 388px; top: 710px">實作 Capability</div>
+      <div class="label" style="left: 800px; top: 710px">實作 Hook</div>
+      <div class="label" style="left: 1248px; top: 717px">實作 Model</div>
+      <div class="label" style="left: 578px; top: 710px">排的是 Work</div>
+    </div>
+  </body>
+</html>

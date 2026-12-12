@@ -158,3 +158,56 @@ fn second_lock_is_refused_until_the_first_is_dropped() {
     assert!(!marker.exists());
     assert!(RunLock::acquire(&marker).is_ok());
 }
+
+#[test]
+fn a_quote_needs_at_least_four_characters() {
+    assert!(finding("update", 1, "firs").holds(&files()));
+    assert!(!finding("update", 1, "fir").holds(&files()));
+}
+
+#[test]
+fn an_unreadable_state_file_is_an_error_not_an_empty_state() {
+    let directory = tempfile::tempdir().unwrap();
+    assert!(ReviewState::load(directory.path()).is_err());
+}
+
+#[test]
+fn a_review_expires_exactly_at_the_interval() {
+    let mut state = ReviewState::default();
+    state.mark("a.md", "h", 0);
+    assert!(state.is_fresh("a.md", "h", 28 * DAY - 1));
+    assert!(!state.is_fresh("a.md", "h", 28 * DAY));
+}
+
+#[test]
+fn the_longest_unreviewed_file_goes_first_and_fresh_ones_are_counted() {
+    let mut state = ReviewState::default();
+    state.mark("a.md", "h", 2 * DAY);
+    state.mark("z.md", "h", DAY);
+    state.mark("kept.md", "h", 59 * DAY);
+    let groups = vec![
+        group("a.md", "h"),
+        group("z.md", "h"),
+        group("kept.md", "h"),
+    ];
+    let picked = select_files(groups, &state, 60 * DAY, 8);
+    let names: Vec<&str> = picked.chosen.iter().map(|g| g.path.as_str()).collect();
+    assert_eq!(names, ["z.md", "a.md"]);
+    assert_eq!(picked.fresh, 1);
+}
+
+#[test]
+fn a_lock_that_cannot_be_created_is_not_reported_as_already_running() {
+    let directory = tempfile::tempdir().unwrap();
+    let error = RunLock::acquire(&directory.path().join("x".repeat(300)))
+        .err()
+        .unwrap();
+    assert!(!matches!(error, XtaskError::DriftAlreadyRunning(_)));
+}
+
+#[test]
+fn verdict_names_round_trip() {
+    for name in ["ok", "update", "delete"] {
+        assert_eq!(Verdict::parse(name).unwrap().name(), name);
+    }
+}

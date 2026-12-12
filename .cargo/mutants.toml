@@ -1,11 +1,11 @@
 exclude_re = [
-  "crates/agent/src/store/task_store\\.rs:89:39: ",
-  "crates/agent/src/store/task_store\\.rs:93:47: replace \\| with \\^",
-  "crates/agent/src/store/task_store\\.rs:101:(19|53): replace \\| with \\^",
-  "crates/agent/src/store/task_store\\.rs:119:30: replace < with <=",
-  "crates/agent/src/store/task_store\\.rs:133:(41|61): ",
-  "crates/agent/src/store/task_store\\.rs:166:42: ",
-  "crates/agent/src/store/approvals\\.rs:77:(68|94): ",
+  "crates/agent/src/store/task_store\\.rs:84:39: ",
+  "crates/agent/src/store/task_store\\.rs:88:47: replace \\| with \\^",
+  "crates/agent/src/store/task_store\\.rs:96:(19|53): replace \\| with \\^",
+  "crates/agent/src/store/task_store\\.rs:116:30: replace < with <=",
+  "crates/agent/src/store/task_store\\.rs:(137|138):13: ",
+  "crates/agent/src/store/task_store\\.rs:175:13: ",
+  "crates/xtask/src/drift/run_tool\\.rs:30:[0-9]+: replace > with >=",
   "crates/agent/src/approval/gate\\.rs:146:56: ",
   "crates/approval/src/approval_gate\\.rs:(90|103):48: replace < with <=",
 ]

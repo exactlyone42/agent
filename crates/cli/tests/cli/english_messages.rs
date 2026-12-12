@@ -21,3 +21,29 @@ fn english_users_get_no_chinese_text() {
         assert!(result.stderr.is_ascii(), "{}", result.stderr);
     });
 }
+
+#[test]
+fn a_missing_source_is_explained_in_english() {
+    let case = Case::new();
+    let task = case.write_task(&serde_json::json!({
+        "endpoint": "http://127.0.0.1:1/v1",
+        "model": "fixture-model",
+        "task": {
+            "input": case.root().join("missing.txt"),
+            "output": case.root().join("new.txt"),
+            "prompt": "work",
+            "allowed_tools": ["read_input"]
+        }
+    }));
+    let mut command = case.cli(&["run", task.to_str().unwrap()]);
+    command.env(LANGUAGE_ENV, ENGLISH);
+    let result = case.execute(command);
+    assert_eq!(result.code(), Some(1));
+    assert!(
+        result
+            .stderr
+            .contains("Could not open the authorized source file"),
+        "{}",
+        result.stderr
+    );
+}

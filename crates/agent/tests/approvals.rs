@@ -456,3 +456,20 @@ fn saved_spec_size_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::remove_file(path)?;
     Ok(())
 }
+
+#[test]
+fn argument_length_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
+    let path = path();
+    let mut store = TaskStore::open(&path)?;
+    let (id, _) = store.start_spec(&spec(BOTH))?;
+    let limit = 6 * FILE_LIMIT as usize + 1024;
+    let padded = |length: usize| format!("{{{}}}", " ".repeat(length - 2));
+    store.prepare_intent(&id, 0, "call-1", "read_input", &padded(limit))?;
+    assert!(matches!(
+        store.prepare_intent(&id, 1, "call-2", "read_input", &padded(limit + 1)),
+        Err(StoreError::InvalidToolCall)
+    ));
+    drop(store);
+    std::fs::remove_file(path)?;
+    Ok(())
+}

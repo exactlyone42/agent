@@ -174,3 +174,12 @@ async fn input_type_and_size_are_checked_before_model_requests()
     std::fs::remove_dir(root)?;
     Ok(())
 }
+
+#[test]
+fn refusals_tell_the_model_why() {
+    let refusal = agent_platform_agent::tool_refusal::ToolRefusal::ArtifactExists;
+    assert_eq!(
+        refusal.to_string(),
+        "the artifact was already written and is not written again"
+    );
+}

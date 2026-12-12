@@ -3,8 +3,33 @@
   "task": "agent-platform",
   "project": ".",
   "steps": {
-    "S00": { "kind": "internal", "reason": "品質底座，不對外交付" },
-    "M00": { "kind": "internal", "reason": "只動文件與圖，沒有可部署的產物" },
-    "PLE1": { "kind": "internal", "reason": "比賽本機測試環境，產物在 ple-harness 資料夾，不部署" }
+    "S00": {
+      "kind": "internal",
+      "reason": "品質底座，不對外交付"
+    },
+    "M00": {
+      "kind": "internal",
+      "reason": "只動文件與圖，沒有可部署的產物"
+    },
+    "PLE1": {
+      "kind": "internal",
+      "reason": "比賽本機測試環境，產物在 ple-harness 資料夾，不部署"
+    },
+    "D00": {
+      "kind": "internal",
+      "reason": "只動文件與圖"
+    },
+    "R01": {
+      "kind": "internal",
+      "reason": "核心函式庫，隨 P02 交付"
+    },
+    "V01": {
+      "kind": "internal",
+      "reason": "核心函式庫，隨 P03b 交付"
+    },
+    "Q01": {
+      "kind": "internal",
+      "reason": "核心函式庫，隨 P09 交付"
+    }
   }
 }

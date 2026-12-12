@@ -86,3 +86,55 @@ fn source_hashes_reject_unreadable_directory() {
     }
     assert!(source_hashes(root).is_err());
 }
+
+#[test]
+fn drift_task_names_are_parsed() {
+    assert_eq!(Task::parse(Some("drift")), Some(Task::Drift));
+    assert_eq!(Task::parse(Some("drift-scan")), Some(Task::DriftScan));
+}
+
+#[cfg(unix)]
+fn gate_with_fake_cargo(tools: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let cargo = tools.join("cargo");
+    fs::write(&cargo, "#!/bin/sh\necho \"$1\" >> cargo.calls\n").unwrap();
+    fs::set_permissions(&cargo, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::write(root.join("README.md"), "readme").unwrap();
+    for arguments in [["init", "-q"], ["add", "README.md"]] {
+        let status = Command::new("git")
+            .args(arguments)
+            .current_dir(root)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    assert_eq!(Task::Gate.run(root).unwrap(), Outcome::Passed);
+    assert!(root.join("cargo.calls").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn gate_runs_its_steps_only_after_the_structure_passes() {
+    if let Ok(tools) = std::env::var("XTASK_FAKE_CARGO") {
+        gate_with_fake_cargo(std::path::Path::new(&tools));
+        return;
+    }
+    let tools = tempfile::tempdir().unwrap();
+    let search = format!(
+        "{}:{}",
+        tools.path().display(),
+        std::env::var("PATH").unwrap()
+    );
+    let status = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "gate_runs_its_steps_only_after_the_structure_passes",
+        ])
+        .env("XTASK_FAKE_CARGO", tools.path())
+        .env("PATH", search)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}

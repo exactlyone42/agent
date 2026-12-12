@@ -1,4 +1,4 @@
-use crate::case::Case;
+use crate::case::{Case, ENGLISH, LANGUAGE_ENV};
 use serde_json::Value;
 
 pub fn stored_result(case: &Case, task_id: &str) -> (Value, Vec<Value>) {
@@ -11,6 +11,8 @@ pub fn stored_result(case: &Case, task_id: &str) -> (Value, Vec<Value>) {
     );
     let events_run = case.run(&["events", task_id, "0"]);
     assert_eq!(events_run.code(), Some(0), "{}", events_run.stderr);
+    assert_eq!(case.run(&["events", task_id]).stdout, events_run.stdout);
+    check_absent_task(case);
     let events: Vec<Value> = events_run
         .stdout
         .lines()
@@ -25,4 +27,13 @@ pub fn stored_result(case: &Case, task_id: &str) -> (Value, Vec<Value>) {
     assert_eq!(events[0]["event_type"], "started");
     assert!(events.iter().all(|event| event["task_id"] == task_id));
     (status, events)
+}
+
+fn check_absent_task(case: &Case) {
+    let absent = case.run(&["status", "absent"]);
+    assert!(absent.stderr.contains("找不到任務"), "{}", absent.stderr);
+    let mut command = case.cli(&["status", "absent"]);
+    command.env(LANGUAGE_ENV, ENGLISH);
+    let english = case.execute(command).stderr;
+    assert!(english.contains("The task was not found"), "{english}");
 }

@@ -183,3 +183,27 @@ fn read_tracked_skips_files_deleted_from_the_worktree() {
 fn current_repository_passes() {
     assert_eq!(run_structure(&repo_root()).unwrap(), Outcome::Passed);
 }
+
+#[test]
+fn a_file_may_carry_a_dump_name() {
+    assert!(violations(&["crates/agent/src/temp"]).is_empty());
+}
+
+#[test]
+fn an_unreadable_tracked_path_is_an_error() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::create_dir(directory.path().join("sub")).unwrap();
+    assert!(read_tracked(directory.path(), &["sub".to_string()]).is_err());
+}
+
+#[test]
+fn a_repository_without_tracked_files_is_an_error() {
+    let directory = tempfile::tempdir().unwrap();
+    let status = std::process::Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(directory.path())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(run_structure(directory.path()).is_err());
+}

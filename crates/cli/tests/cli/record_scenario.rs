@@ -114,15 +114,17 @@ impl RecordScenario {
         assert!(reached, "artifact sync not reached");
         let database = open_database(&self.case.database());
         database.execute_batch("BEGIN IMMEDIATE").unwrap();
+        if self.action == "receipt_busy_cancel" {
+            self.running().signal(libc::SIGINT);
+            sleep(Duration::from_millis(100));
+        }
         sync.release();
         match self.action {
             "receipt_busy_timeout" => {
                 assert!(self.running().wait_for(Duration::from_secs(5)));
             }
             "receipt_busy_cancel" => {
-                sleep(Duration::from_millis(550));
-                self.running().signal(libc::SIGINT);
-                sleep(Duration::from_millis(100));
+                sleep(Duration::from_millis(750));
             }
             _ => {
                 sleep(Duration::from_millis(900));

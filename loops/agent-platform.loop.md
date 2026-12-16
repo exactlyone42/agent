@@ -31,7 +31,7 @@ Protocol version: `1.3.1`。母檔只下指示；每輪只讀母檔加當前 ste
 | ---- | -------------------------- | ---------------------- | ------- | ------- |
 | D00  | 修正現況與目標偏移、循序圖 | D00-drift.md           | 無      | DONE    |
 | S00  | 品質底座                   | S00-quality.md         | 無      | DONE    |
-| P01  | 核心迴圈與任務紀錄         | P01-core.md            | S00     | PENDING |
+| P01  | 核心迴圈與任務紀錄         | P01-core.md            | S00     | RUNNING |
 | R01  | 模型與工具可靠度           | R01-reliability.md     | P01     | PENDING |
 | P02  | CLI 連真 Gateway           | P02-cli.md             | R01     | PENDING |
 | V01  | 驗證能力與計畫接線         | V01-verification.md    | P02     | PENDING |

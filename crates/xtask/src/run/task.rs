@@ -2,10 +2,11 @@ use crate::prelude::*;
 use crate::{
     drift::drift_scan_task::drift_scan_task,
     drift::drift_task::drift_task,
+    plan::render_plan::render_plan,
     run::check_all::check_all,
     run::gate::gate_steps,
     run::run_steps::run_steps,
-    run::step_names::{ALL_TASK, DRIFT_SCAN_TASK, DRIFT_TASK},
+    run::step_names::{ALL_TASK, DRIFT_SCAN_TASK, DRIFT_TASK, PLAN_TASK},
     scan::run_structure::run_structure,
 };
 
@@ -15,6 +16,7 @@ pub enum Task {
     All,
     Drift,
     DriftScan,
+    Plan,
 }
 
 impl Task {
@@ -24,6 +26,7 @@ impl Task {
             Some(ALL_TASK) => Some(Self::All),
             Some(DRIFT_TASK) => Some(Self::Drift),
             Some(DRIFT_SCAN_TASK) => Some(Self::DriftScan),
+            Some(PLAN_TASK) => Some(Self::Plan),
             _ => None,
         }
     }
@@ -34,6 +37,7 @@ impl Task {
             Self::All => Self::all(root),
             Self::Drift => drift_task(root),
             Self::DriftScan => drift_scan_task(root),
+            Self::Plan => render_plan(root),
         }
     }
 

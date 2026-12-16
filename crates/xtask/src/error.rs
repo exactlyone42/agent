@@ -18,6 +18,8 @@ pub enum XtaskError {
     Report(&'static str),
     #[error("could not read the Git history, so the age of files cannot be judged")]
     GitHistoryUnavailable,
+    #[error("the plan sources are missing an expected part: {0}")]
+    PlanSource(&'static str),
     #[error("the review tool failed: {0}")]
     ReviewTool(String),
     #[error("another drift review is already running; remove {0} only if no run is active")]

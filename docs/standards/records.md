@@ -78,6 +78,12 @@ M00 是 mortal agent 實作步驟的第一步，只做文件與圖；名稱與�
 - A：只刪掉讀「狀態」的那一處，卡片上仍顯示「階段」；重出 PDF 後做不透明白底檢查（確認每頁底層是實心白色，40 頁全過）與陰性對照（故意拿掉底色，確認檢查會報錯：抽 3 頁全部抓到透明）。
 - R：`docs/diagrams/PLAN.pdf` 由 37 頁變 40 頁，附錄含新的 M1–M7 表。產生器改成 Rust，屬於原計畫「第三刀」（PLAN.md 把 Python 測試與檢查工具改成 Rust 的第三個步驟），這次沒做。
 
+**PAR：計畫圖文版產生器改成 Rust**
+
+- P：組出 `PLAN.pdf` 的程式是 Python，還要另外安裝解析 Markdown 的套件，這台電腦沒裝就跑不起來。
+- A：固定版面移到 `scripts/diagrams/PLAN.html`，只留兩個填空；`cargo xtask plan` 負責填入部件契約、驗收卡、故障表與主計畫全文。
+- R：舊腳本刪除；改版面改 HTML，不用改程式。重出的 `PLAN.pdf` 仍是 41 頁白底；第 2 頁底部框壓到頁尾，舊版就如此，這次沒改。
+
 **PAR：刪舊文件前先留備份**
 
 - P：`capability-design`、`ple-competition` 兩份文件與兩個 PDF 從沒提交（commit）進 Git，刪了就拿不回來。

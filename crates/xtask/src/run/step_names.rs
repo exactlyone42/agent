@@ -11,3 +11,4 @@ pub(crate) const GATE_TASK: &str = "gate";
 pub(crate) const ALL_TASK: &str = "all";
 pub(crate) const DRIFT_TASK: &str = "drift";
 pub(crate) const DRIFT_SCAN_TASK: &str = "drift-scan";
+pub(crate) const PLAN_TASK: &str = "plan";

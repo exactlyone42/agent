@@ -2,6 +2,7 @@ mod drift;
 mod error;
 mod evidence;
 mod now_seconds;
+mod plan;
 mod prelude;
 mod repo_root;
 mod run;

@@ -30,7 +30,7 @@ Protocol version: `1.3.1`。母檔只下指示；每輪只讀母檔加當前 ste
 | step | 大綱                       | 子檔                   | 依賴    | 狀態    |
 | ---- | -------------------------- | ---------------------- | ------- | ------- |
 | D00  | 修正現況與目標偏移、循序圖 | D00-drift.md           | 無      | DONE    |
-| S00  | 品質底座                   | S00-quality.md         | 無      | RUNNING |
+| S00  | 品質底座                   | S00-quality.md         | 無      | DONE    |
 | P01  | 核心迴圈與任務紀錄         | P01-core.md            | S00     | PENDING |
 | R01  | 模型與工具可靠度           | R01-reliability.md     | P01     | PENDING |
 | P02  | CLI 連真 Gateway           | P02-cli.md             | R01     | PENDING |
@@ -61,7 +61,7 @@ M00、PLE1 已 DONE。
 ## 目前狀態
 
 - 已有程式：M1–M3、M8；`scheduler` 未建。
-- 未證明：`cargo xtask all`、Windows／macOS、真 Gateway、真模型工具呼叫。
-- 下一步：S00（品質缺口）
-- owner：單一寫入者 feature/finish-mortal
+- 未證明：Windows／macOS、真 Gateway、真模型工具呼叫。
+- 下一步：P01（核心迴圈與任務紀錄）
+- owner：單一寫入者
 - checkpoint：agent-platform.checkpoints.jsonl（只經 ~/tools/cash-rule-checkpoint 寫）

@@ -8,6 +8,7 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
+    time::Duration,
 };
 
 #[derive(Clone)]
@@ -33,6 +34,14 @@ impl Model for MockModel {
     async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
         self.asked.fetch_add(1, Ordering::SeqCst);
         Ok(Message::text(self.reply))
+    }
+}
+
+struct SilentModel;
+
+impl Model for SilentModel {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+        std::future::pending().await
     }
 }
 
@@ -72,6 +81,19 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
         })
     ));
     assert!(model.requests() == 0);
+}
+
+#[tokio::test]
+async fn a_task_whose_model_never_answers_ends_as_a_timeout() {
+    let result = run_file_task(
+        SilentModel,
+        task("work".into(), None),
+        CancellationToken::new(),
+        (),
+        Duration::from_millis(20),
+    )
+    .await;
+    assert!(matches!(result, Err(TaskError::Timeout)), "{result:?}");
 }
 
 #[tokio::test]

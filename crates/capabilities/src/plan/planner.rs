@@ -42,7 +42,7 @@ impl Capability for Planner {
             return Vec::new();
         }
         if self.nudges >= self.max_nudges {
-            return vec![Intent::Stop(StopReason::LimitReached)];
+            return vec![Intent::Stop];
         }
         self.nudges += 1;
         let note = format!(

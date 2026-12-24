@@ -1,4 +1,4 @@
-use agent_harness::{Capability, CapabilityContext, Event, Intent, Message, StopReason, ToolCall};
+use agent_harness::{Capability, CapabilityContext, Event, Intent, Message, ToolCall};
 use agent_harness_capabilities::Loop;
 use serde_json::json;
 
@@ -77,7 +77,7 @@ fn the_default_limit_is_eight_model_calls() {
     );
     assert_eq!(
         turn_loop.on_event(&reported("c1"), &after(8, 0)),
-        vec![Intent::Stop(StopReason::LimitReached)]
+        vec![Intent::Stop]
     );
 }
 
@@ -86,7 +86,7 @@ fn a_custom_limit_stops_after_that_many_model_calls() {
     let mut turn_loop = Loop::new().max_turns(1);
     assert_eq!(
         turn_loop.on_event(&reported("c1"), &after(1, 0)),
-        vec![Intent::Stop(StopReason::LimitReached)]
+        vec![Intent::Stop]
     );
 }
 

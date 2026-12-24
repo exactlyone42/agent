@@ -221,23 +221,17 @@ pub async fn run_file_task(
         cancellation: cancellation.clone(),
     })
     .capability(Loop::new().max_turns(TASK_MAX_TURNS))
-    .capability(ToolCalling::new());
-    let outcome = tokio::select! {
-        biased;
-        _ = cancellation.cancelled() => None,
-        response = tokio::time::timeout(timeout, agent.run(&task.prompt, &cancellation)) => {
-            Some(response)
-        }
-    };
+    .capability(ToolCalling::new())
+    .time_limit(timeout);
+    let response = agent.run(&task.prompt, &cancellation).await;
     let mut guard = artifact.lock().map_err(|_| TaskError::State)?;
-    let Some(response) = outcome.filter(|_| !cancellation.is_cancelled()) else {
-        return Err(TaskError::Cancelled {
+    let assistant_message = response.result.map_err(|error| match error {
+        RunError::Cancelled => TaskError::Cancelled {
             artifact_created: guard.is_some(),
-        });
-    };
-    let response = response
-        .map_err(|_| TaskError::Timeout)?
-        .map_err(TaskError::Harness)?;
+        },
+        RunError::TimedOut => TaskError::Timeout,
+        error => TaskError::Harness(error),
+    })?;
     let artifact = guard.as_mut().ok_or(TaskError::MissingArtifact)?;
     if !artifact.complete {
         return Err(TaskError::IncompleteArtifact);
@@ -255,7 +249,7 @@ pub async fn run_file_task(
     }
     Ok(TaskReport {
         artifact: state,
-        assistant_message: response.text,
+        assistant_message,
     })
 }
 

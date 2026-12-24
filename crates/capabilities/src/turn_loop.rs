@@ -33,7 +33,7 @@ impl Loop {
             return Vec::new();
         }
         if context.turn >= self.max_turns {
-            return vec![Intent::Stop(StopReason::LimitReached)];
+            return vec![Intent::Stop];
         }
         vec![Intent::AskModel]
     }

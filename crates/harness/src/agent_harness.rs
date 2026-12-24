@@ -11,12 +11,12 @@ mod run_result;
 mod tool;
 
 pub use agent_identity::{AgentId, AgentIdentity, Goal};
-pub use capability::{Capability, CapabilityContext, Effect, Event, Intent, StopReason};
+pub use capability::{Capability, CapabilityContext, Effect, Event, Intent};
 pub use capability_binding::CapabilityBinding;
 pub use hook::{Dispatch, DispatchAction, Hook, Outcome, OutcomeAction, ToolResult};
 pub use message::{Message, ToolCall, Work};
 pub use model::{Model, ModelError};
 pub use mortal_agent::MortalAgent;
-pub use run_result::{RunError, RunOutput};
+pub use run_result::{RunError, RunOutput, StopReason};
 pub use tokio_util::sync::CancellationToken;
 pub use tool::{Tool, ToolError, ToolFuture, ToolSpec};

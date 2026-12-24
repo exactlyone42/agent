@@ -3,7 +3,7 @@ use agent_harness::Intent;
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Arbitration {
-    pub stop: Option<StopReason>,
+    pub stop: bool,
     pub ask: bool,
     pub answer: Option<String>,
     pub calls: Vec<ToolCall>,
@@ -38,14 +38,12 @@ impl Arbitration {
             Intent::Answer(text) => {
                 self.answer.get_or_insert(text);
             }
-            Intent::Stop(reason) => {
-                self.stop.get_or_insert(reason);
-            }
+            Intent::Stop => self.stop = true,
         }
     }
 
     fn settle_exclusive(&mut self) {
-        if self.stop.is_some() {
+        if self.stop {
             self.ask = false;
             self.answer = None;
             return;

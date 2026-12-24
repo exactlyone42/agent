@@ -1,6 +1,6 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Message, Model, ModelError, MortalAgent, RunError,
-    RunOutput, Tool, ToolError, ToolFuture, ToolSpec,
+    RunOutput, StopReason, Tool, ToolError, ToolFuture, ToolSpec,
 };
 use agent_harness_capabilities::{
     CheckFuture, Checks, Loop, PlanBoard, PlanDoneTool, PlanSetTool, Planner, Step, StepCheck,
@@ -120,8 +120,14 @@ fn build(fx: &Fixture, model: Script, max_turns: usize) -> AgentRuntime<Script> 
         .capability(Planner::new(fx.board.clone()))
 }
 
-async fn run(mut runtime: AgentRuntime<Script>) -> Result<RunOutput, RunError> {
+async fn run(mut runtime: AgentRuntime<Script>) -> RunOutput {
     runtime.run("x", &CancellationToken::new()).await
+}
+
+async fn run_to_end(runtime: AgentRuntime<Script>) -> RunOutput {
+    let out = run(runtime).await;
+    assert_eq!(out.stop_reason(), StopReason::Completed);
+    out
 }
 
 fn set_reply(id: &str, steps: Value) -> Message {
@@ -162,8 +168,8 @@ async fn full_plan_runs_in_order_and_ends_with_answer() {
         done_reply("5", "b"),
         Message::text("finished"),
     ]);
-    let out = run(build(&fx, model, 20)).await.unwrap();
-    assert_eq!(out.text, "finished");
+    let out = run(build(&fx, model, 20)).await;
+    assert_eq!(out.result.unwrap(), "finished");
     assert_eq!(fx.reads.load(Ordering::SeqCst), 1);
     assert_eq!(fx.writes.load(Ordering::SeqCst), 1);
     assert_eq!(fx.board.unfinished(), 0);
@@ -181,8 +187,8 @@ async fn answer_before_plan_is_done_is_not_accepted() {
         done_reply("5", "b"),
         Message::text("real answer"),
     ]);
-    let out = run(build(&fx, model.clone(), 20)).await.unwrap();
-    assert_eq!(out.text, "real answer");
+    let out = run(build(&fx, model.clone(), 20)).await;
+    assert_eq!(out.result.unwrap(), "real answer");
     let second_call = &model.seen.lock().unwrap()[2];
     assert!(matches!(
         second_call.last(),
@@ -200,7 +206,7 @@ async fn unfinished_plan_ends_at_turn_limit_not_with_answer() {
         Message::text("answer 3"),
         Message::text("answer 4"),
     ]);
-    let result = run(build(&fx, model, 20)).await;
+    let result = run(build(&fx, model, 20)).await.result;
     assert!(matches!(result, Err(RunError::TurnLimit)));
     assert_eq!(fx.board.unfinished(), 2);
 }
@@ -217,7 +223,7 @@ async fn tool_outside_current_step_does_not_run() {
         done_reply("6", "b"),
         Message::text("ok"),
     ]);
-    let out = run(build(&fx, model, 20)).await.unwrap();
+    let out = run_to_end(build(&fx, model, 20)).await;
     let results = tool_results(&out);
     assert!(results[1].1 && results[1].0.contains("not allowed in step a"));
     assert_eq!(fx.writes.load(Ordering::SeqCst), 1);
@@ -236,7 +242,7 @@ async fn failed_check_keeps_the_step_open() {
         Message::text("give up 3"),
         Message::text("give up 4"),
     ]);
-    let result = run(build(&fx, model, 20)).await;
+    let result = run(build(&fx, model, 20)).await.result;
     assert!(matches!(result, Err(RunError::TurnLimit)));
     assert_eq!(fx.board.current().unwrap().id, "a");
 }
@@ -289,8 +295,8 @@ async fn host_seeded_plan_is_enforced_without_model_cooperation() {
         done_reply("2", "a"),
         Message::text("done"),
     ]);
-    let out = run(build(&fx, model, 20)).await.unwrap();
-    assert_eq!(out.text, "done");
+    let out = run(build(&fx, model, 20)).await;
+    assert_eq!(out.result.unwrap(), "done");
     assert_eq!(fx.reads.load(Ordering::SeqCst), 1);
 }
 
@@ -299,7 +305,7 @@ async fn unknown_check_name_is_refused_when_planning() {
     let fx = fixture();
     let bad = json!([{"id": "a", "goal": "g", "check": "nope"}]);
     let model = Script::new(vec![set_reply("1", bad), Message::text("x")]);
-    let out = run(build(&fx, model, 20)).await.unwrap();
+    let out = run_to_end(build(&fx, model, 20)).await;
     let results = tool_results(&out);
     assert!(results[0].1 && results[0].0.contains("no check named nope"));
     assert_eq!(fx.board.unfinished(), 0);
@@ -317,8 +323,8 @@ async fn third_revision_is_refused() {
         done_reply("5", "c"),
         Message::text("end"),
     ]);
-    let out = run(build(&fx, model, 20)).await.unwrap();
+    let out = run(build(&fx, model, 20)).await;
     let results = tool_results(&out);
     assert!(results[3].1 && results[3].0.contains("revised 2 times"));
-    assert_eq!(out.text, "end");
+    assert_eq!(out.result.unwrap(), "end");
 }

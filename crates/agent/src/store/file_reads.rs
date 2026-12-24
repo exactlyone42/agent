@@ -12,8 +12,8 @@ pub(crate) fn record_read(
 ) -> Result<(), StoreError> {
     transaction.execute(
         "INSERT OR REPLACE INTO file_reads(task_id,path,generation,content_hash)
-         SELECT task_id,scope_path,generation,?2 FROM tool_intents WHERE intent_id=?1 AND tool_name=?3",
-        params![intent_id, content_hash, READ_INPUT_TOOL],
+         SELECT task_id,scope_path,generation,?2 FROM tool_intents WHERE intent_id=?1",
+        params![intent_id, content_hash],
     )?;
     Ok(())
 }

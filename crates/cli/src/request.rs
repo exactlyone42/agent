@@ -40,8 +40,11 @@ impl Request {
 
     pub fn spec(&self, workspace: &Path, task_file: &Path) -> TaskSpec {
         let mut task = self.task.clone();
-        task.input = workspace.join(task.input);
-        task.output = workspace.join(task.output);
+        task.input = task.input.map(|path| workspace.join(path));
+        task.output = task.output.map(|path| workspace.join(path));
+        task.folder = task
+            .folder
+            .map(|path| workspace.join(path).components().collect());
         TaskSpec {
             task_file: workspace.join(task_file),
             workspace: workspace.into(),

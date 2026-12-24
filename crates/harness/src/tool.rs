@@ -33,16 +33,20 @@ impl ToolSpec {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("{0}")]
-pub struct ToolError(pub String);
+pub enum ToolError {
+    #[error("{0}")]
+    Failed(String),
+    #[error("{0}")]
+    Unconfirmed(String),
+}
 
 impl ToolError {
     pub fn refused(why: &str) -> Self {
-        Self(why.to_owned())
+        Self::Failed(why.to_owned())
     }
 
     pub fn failed(error: impl std::error::Error) -> Self {
-        Self(error.to_string())
+        Self::Failed(error.to_string())
     }
 }
 

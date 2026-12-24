@@ -6,7 +6,7 @@ pub fn en_task_text(error: &TaskError) -> &'static str {
             "The task was stopped; if an artifact was created, check it before continuing"
         }
         TaskError::InvalidTask => {
-            "The task text, the expected content or a run limit is outside the allowed range"
+            "The task text, the expected content, a run limit or the mix of files and tools is not allowed"
         }
         TaskError::InvalidInput => "The source must be a regular file within the size limit",
         TaskError::Input(_) => "Could not open the authorized source file",

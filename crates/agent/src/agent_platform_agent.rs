@@ -1,21 +1,30 @@
 #[cfg(not(any(unix, windows)))]
 compile_error!("agent-platform-agent supports only unix and windows");
 
+mod edit_file;
+mod edited_files;
 #[path = "task.rs"]
 mod file_task;
+mod folder_file;
 mod interrupted_task;
+mod line_diff;
+mod list_files;
 mod prelude;
+mod read_file;
 mod read_input;
+mod task_folder;
 mod task_journal;
 mod task_limits;
 pub mod task_result;
 mod task_settings;
 mod text_page;
+mod tool_args;
 pub mod tool_refusal;
 mod tool_refusal_messages;
 mod write_output;
 
 pub use interrupted_task::InterruptedTask;
+pub use task_folder::TaskFolder;
 pub use task_journal::TaskJournal;
 
 pub mod task_approval {
@@ -60,6 +69,7 @@ pub mod store {
     pub(crate) mod conversation;
     pub(crate) mod digest;
     pub(crate) mod event_kind;
+    pub(crate) mod file_changes;
     pub(crate) mod file_reads;
     pub(crate) mod instructions;
     pub(crate) mod intent_status;
@@ -76,6 +86,7 @@ pub mod store {
     pub(crate) mod task_requests;
     pub(crate) mod task_state;
     pub(crate) mod task_store;
+    pub(crate) mod tool_scope;
     pub(crate) mod written_file;
 
     pub use approval_limits::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
@@ -96,12 +107,12 @@ pub mod task {
     pub use crate::file_task::{
         ArtifactState, FileTask, Progress, TaskError, TaskReport, run_file_task,
     };
-    pub(crate) use crate::file_task::{ReadArgs, WriteArgs};
     pub use crate::task_limits::TaskLimits;
     pub use crate::task_settings::{
         FILE_LIMIT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, WRITE_OUTPUT_DESCRIPTION,
         WRITE_OUTPUT_DONE, WRITE_OUTPUT_TOOL,
     };
+    pub(crate) use crate::tool_args::{EditArgs, ListArgs, ReadArgs, ReadFileArgs, WriteArgs};
     pub use agent_harness::CancellationToken;
 }
 

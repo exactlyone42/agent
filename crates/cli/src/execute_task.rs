@@ -95,12 +95,12 @@ fn report_result(
     for name in store.denied_tools(task_id)? {
         Notice::ToolNotAllowed(&name).show(locale);
     }
-    let recorded_state = store.status(task_id)?.recorded_state;
+    let record = store.status(task_id)?;
     let report = match result {
-        Err(TaskError::Cancelled { artifact_created }) => {
+        Err(TaskError::Cancelled { .. }) => {
             print_json(&Cancelled {
-                artifact_created,
-                state: &recorded_state,
+                artifact_created: record.artifact_created == Some(true),
+                state: &record.recorded_state,
                 task_id,
             })?;
             Notice::TaskCancelled.show(locale);
@@ -108,7 +108,7 @@ fn report_result(
         }
         other => other?,
     };
-    if recorded_state == TaskState::OutcomeUnknown.as_str() {
+    if record.recorded_state == TaskState::OutcomeUnknown.as_str() {
         return Err(StoreError::OutcomeUnknown.into());
     }
     print_json(&Finished {

@@ -46,6 +46,10 @@ pub fn en_text(message: &Message) -> String {
             "The task was not continued because this path does not match the task record: {}. Put it back (move away a file left by a failed write) and resume again, or start a new task",
             path.display()
         ),
+        Message::FolderRejected(path) => format!(
+            "The task folder cannot be used: {}. It must be an existing folder that you can read, not a link; it must not hold the task file, and neither it nor the state folder may be inside the other",
+            path.display()
+        ),
         Message::Store(error) => en_store_text(error).into(),
         Message::Task(error) => en_task_text(error).into(),
         Message::FinishUnconfirmed(error) => format!(

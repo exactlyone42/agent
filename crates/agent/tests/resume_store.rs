@@ -44,8 +44,9 @@ impl Case {
     fn start(&self, tools: &[&str]) -> Result<(TaskStore, String), StoreError> {
         let task = FileTask {
             prompt: "work".into(),
-            input: self.path("work/input"),
-            output: self.path("work/output"),
+            input: Some(self.path("work/input")),
+            output: Some(self.path("work/output")),
+            folder: None,
             expected: None,
             allowed_tools: tools.iter().map(|tool| (*tool).into()).collect(),
             limits: Default::default(),
@@ -306,12 +307,12 @@ fn a_file_left_by_a_failed_write_is_moved_before_resuming() -> TestResult {
     let output = case.path("work/output");
     fs::write(&output, "res")?;
     let mut store = case.interrupt(store)?;
-    let refused = store.take_over(&id)?.into_progress().err();
+    let refused = store.take_over(&id)?.into_progress(None).err();
     assert_eq!(refused.as_ref(), Some(&output));
     assert_eq!(store.status(&id)?.generation, 1);
     fs::remove_file(&output)?;
     let mut store = case.interrupt(store)?;
-    assert!(store.take_over(&id)?.into_progress().is_ok());
+    assert!(store.take_over(&id)?.into_progress(None).is_ok());
     Ok(())
 }
 
@@ -355,7 +356,7 @@ fn files_that_changed_are_named() -> TestResult {
         }
         let mut store = case.interrupt(store)?;
         change(&case)?;
-        let progress = store.take_over(&id)?.into_progress();
+        let progress = store.take_over(&id)?.into_progress(None);
         assert_eq!(progress.err(), named.map(|name| case.path(name)));
         assert_eq!(store.status(&id)?.generation, 1);
     }
@@ -370,7 +371,7 @@ fn a_source_that_was_not_read_may_change() -> TestResult {
     report(&mut store, &id, "read_input", ToolResult::Failed)?;
     let mut store = case.interrupt(store)?;
     fs::write(case.path("work/input"), "changed")?;
-    assert!(store.take_over(&id)?.into_progress().is_ok());
+    assert!(store.take_over(&id)?.into_progress(None).is_ok());
     Ok(())
 }
 

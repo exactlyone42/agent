@@ -1,6 +1,7 @@
 use crate::prelude::*;
 use crate::{
     execute_task::{Execution, cancel_on_interrupt, connect, execute_task},
+    open_store::open_task_folder,
     request::Request,
 };
 use agent_platform_agent::store::TaskSpec;
@@ -10,9 +11,10 @@ pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, M
     let interrupted = store.take_over(task_id)?;
     let spec = interrupted.spec.clone();
     let request = unchanged_request(&spec)?;
+    let folder = open_task_folder(&spec)?;
     let generation = interrupted.generation;
     let progress = interrupted
-        .into_progress()
+        .into_progress(folder)
         .map_err(Message::TaskFilesChanged)?;
     let model = connect(&request)?;
     let cancellation = cancel_on_interrupt()?;

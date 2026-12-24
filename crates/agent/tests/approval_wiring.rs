@@ -31,8 +31,9 @@ fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::E
         task_file: workspace.join("task.json"),
         task: FileTask {
             prompt: "work".into(),
-            input: workspace.join("input"),
-            output: workspace.join("output"),
+            input: Some(workspace.join("input")),
+            output: Some(workspace.join("output")),
+            folder: None,
             expected: None,
             allowed_tools: vec!["read_input".into(), "write_output".into()],
             limits: Default::default(),

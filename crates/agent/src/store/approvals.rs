@@ -6,10 +6,12 @@ use crate::store::{
         TOOL_CALL_LIMIT, TOOL_VERSION,
     },
     conversation::add_message,
+    file_changes::record_change,
     file_reads::record_read,
     sqlite_settings::{DECIDED_BY_TASK_POLICY, USES_SPENT},
+    tool_scope::tool_scope,
 };
-use crate::task::{FileTask, ReadArgs, WriteArgs};
+use crate::task::FileTask;
 use agent_harness::{Outcome, ToolResult};
 use serde_json::{Map, Value};
 
@@ -74,30 +76,8 @@ impl TaskStore {
              |r| Ok((r.get("spec_json")?,r.get("spec_hash")?,r.get("spec_revision")?,r.get("policy_revision")?,r.get("generation")?)))
             .optional()?.ok_or(StoreError::Conflict)?;
         let spec = TaskSpec::from_saved(&spec_json, &spec_hash)?;
-        let (canonical, path, allowed) = match tool_name {
-            READ_INPUT_TOOL => {
-                let parsed: ReadArgs =
-                    serde_json::from_str(args).map_err(|_| StoreError::InvalidToolCall)?;
-                (
-                    serde_json::to_string(&parsed),
-                    spec.task.input.clone(),
-                    spec.task.allows(READ_INPUT_TOOL),
-                )
-            }
-            WRITE_OUTPUT_TOOL => {
-                let parsed: WriteArgs = serde_json::from_str(args)
-                    .ok()
-                    .filter(|parsed: &WriteArgs| parsed.content.len() as u64 <= FILE_LIMIT)
-                    .ok_or(StoreError::InvalidToolCall)?;
-                (
-                    serde_json::to_string(&parsed),
-                    spec.task.output.clone(),
-                    spec.task.allows(WRITE_OUTPUT_TOOL),
-                )
-            }
-            _ => return Err(StoreError::InvalidToolCall),
-        };
-        let args_json = canonical.map_err(|_| StoreError::InvalidSpec)?;
+        let (args_json, path) = tool_scope(&spec.task, tool_name, args)?;
+        let allowed = spec.task.allows(tool_name);
         let scope = path
             .to_str()
             .filter(|_| path.is_absolute())
@@ -220,8 +200,13 @@ impl TaskStore {
         let intent_id: String = transaction.query_row("UPDATE tool_intents SET status=?3 WHERE task_id=?1 AND call_id=?2 AND step_id=?4 AND generation=(SELECT generation FROM tasks WHERE task_id=?1) AND status=?5 RETURNING intent_id",
             params![task_id,call_id,status,outcome.turn as i64,IntentStatus::Dispatched], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
         append(&transaction, task_id, kind, &intent_id)?;
-        if let (ToolResult::Succeeded, Some(content_hash)) = (outcome.result, outcome.source_hash) {
-            record_read(&transaction, &intent_id, content_hash)?;
+        let succeeded = outcome.result == ToolResult::Succeeded;
+        let content_hash = outcome.source_hash.filter(|_| succeeded);
+        if let Some(edited) = content_hash.filter(|_| outcome.call.name == EDIT_FILE_TOOL) {
+            record_change(&transaction, &intent_id, edited)?;
+        }
+        if let Some(known) = content_hash {
+            record_read(&transaction, &intent_id, known)?;
         }
         let message = Message::Tool {
             call_id: call_id.clone(),

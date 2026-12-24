@@ -200,7 +200,8 @@ impl TaskStore {
             Err(_) => TaskState::Failed,
         };
         let artifact_created = match result {
-            Ok(_) | Err(TaskError::IncompleteArtifact | TaskError::Verification(_)) => Some(true),
+            Ok(report) => Some(report.artifact_created),
+            Err(TaskError::IncompleteArtifact | TaskError::Verification(_)) => Some(true),
             Err(TaskError::Cancelled { artifact_created }) => Some(*artifact_created),
             Err(
                 TaskError::InvalidTask
@@ -234,7 +235,8 @@ impl TaskStore {
             state
         };
         let closed = transaction.execute(
-            "UPDATE tasks SET recorded_state = ?1, artifact_created = ?4
+            "UPDATE tasks SET recorded_state = ?1,
+             artifact_created = ?4 OR EXISTS(SELECT 1 FROM file_changes WHERE task_id = ?2)
              WHERE task_id = ?2 AND recorded_state = ?5 AND generation = ?3",
             params![
                 state,

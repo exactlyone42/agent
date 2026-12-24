@@ -1,10 +1,13 @@
 use crate::prelude::*;
 use crate::settings::DATABASE_FILE;
-use agent_platform_agent::{single_link::single_link, store::TaskStore};
+use agent_platform_agent::{
+    TaskFolder,
+    single_link::single_link,
+    store::{TaskSpec, TaskStore},
+};
 use std::path::PathBuf;
 
-pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
-    let create = access == StoreAccess::Create;
+pub fn state_directory() -> Result<PathBuf, Message> {
     let directory = match std::env::var_os(STATE_DIR_ENV) {
         Some(path) if !path.is_empty() => PathBuf::from(path),
         Some(_) => return Err(Message::StateDirEmpty),
@@ -15,6 +18,21 @@ pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
     if !directory.is_absolute() {
         return Err(Message::StateDirNotAbsolute);
     }
+    Ok(directory)
+}
+
+pub fn open_task_folder(spec: &TaskSpec) -> Result<Option<TaskFolder>, Message> {
+    let Some(folder) = &spec.task.folder else {
+        return Ok(None);
+    };
+    TaskFolder::open(folder, &state_directory()?, &spec.task_file)
+        .map(Some)
+        .map_err(|_| Message::FolderRejected(folder.clone()))
+}
+
+pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
+    let create = access == StoreAccess::Create;
+    let directory = state_directory()?;
     if create {
         crate::state_dir::create_directory(&directory)
             .map_err(|_| Message::StateDirCreateFailed)?;

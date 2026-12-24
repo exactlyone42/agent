@@ -45,7 +45,7 @@ impl Model for SilentModel {
 }
 
 async fn run(model: MockModel, task: FileTask) -> Result<TaskReport, TaskError> {
-    let progress = Progress::new(&task);
+    let progress = Progress::new(&task, None);
     run_file_task(model, task, progress, CancellationToken::new(), ()).await
 }
 
@@ -53,8 +53,9 @@ fn task(prompt: String, expected: Option<String>) -> FileTask {
     FileTask {
         prompt,
         expected,
-        input: PathBuf::from("not-authorized-input"),
-        output: PathBuf::from("not-authorized-output"),
+        input: Some(PathBuf::from("not-authorized-input")),
+        output: Some(PathBuf::from("not-authorized-output")),
+        folder: None,
         allowed_tools: Vec::new(),
         limits: TaskLimits::default(),
     }
@@ -78,7 +79,7 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
     cancellation.cancel();
     let mut request = task("work".into(), None);
     request.allowed_tools.push("read_input".into());
-    let progress = Progress::new(&request);
+    let progress = Progress::new(&request, None);
     let result = run_file_task(model.clone(), request, progress, cancellation, ()).await;
     assert!(matches!(
         result,
@@ -92,7 +93,7 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
 #[tokio::test(start_paused = true)]
 async fn a_task_whose_model_never_answers_ends_as_a_timeout() {
     let request = task("work".into(), None);
-    let progress = Progress::new(&request);
+    let progress = Progress::new(&request, None);
     let result = run_file_task(SilentModel, request, progress, CancellationToken::new(), ()).await;
     assert!(matches!(result, Err(TaskError::Timeout)), "{result:?}");
 }
@@ -145,7 +146,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
             .set_len(size)?;
         let model = MockModel::text("done");
         let mut request = task("work".into(), None);
-        request.input = path.clone();
+        request.input = Some(path.clone());
         request.allowed_tools.push("read_input".into());
         let result = run(model.clone(), request).await;
         if size <= 1_048_576 {
@@ -162,7 +163,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
     for (input, exists) in [(root.clone(), true), (root.join("missing"), false)] {
         let model = MockModel::text("done");
         let mut request = task("work".into(), None);
-        request.input = input;
+        request.input = Some(input);
         request.allowed_tools.push("read_input".into());
         let result = run(model.clone(), request).await;
         if exists {

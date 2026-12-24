@@ -22,12 +22,20 @@ static int descriptor_matches(int fd, const char *variable) {
         return 0;
     }
     path[length] = '\0';
+    size_t target_length = strlen(target);
+    if (target_length > 0 && target[target_length - 1] == '/') {
+        return strncmp(path, target, target_length) == 0;
+    }
     return strcmp(path, target) == 0;
 }
 
 ssize_t write(int fd, const void *buffer, size_t count) {
     if (descriptor_matches(fd, "AGENT_TEST_FAIL_WRITE")) {
         errno = EFBIG;
+        return -1;
+    }
+    if (descriptor_matches(fd, "AGENT_TEST_DISK_FULL")) {
+        errno = ENOSPC;
         return -1;
     }
     return syscall(SYS_write, fd, buffer, count);
@@ -85,6 +93,10 @@ int open64(const char *path, int flags, ...) {
 }
 
 int fsync(int fd) {
+    if (descriptor_matches(fd, "AGENT_TEST_FAIL_SYNC")) {
+        errno = EIO;
+        return -1;
+    }
     if (descriptor_matches(fd, "AGENT_TEST_BLOCK_SYNC")) {
         const char *notify = getenv("AGENT_TEST_SYNC_NOTIFY");
         const char *release = getenv("AGENT_TEST_SYNC_RELEASE");

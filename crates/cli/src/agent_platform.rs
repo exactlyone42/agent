@@ -1,7 +1,9 @@
 use crate::prelude::*;
 mod command;
+mod error_code;
 mod locale;
 mod message;
+mod notice;
 mod open_store;
 mod output;
 mod prelude;
@@ -12,9 +14,10 @@ mod text;
 
 use command::{
     events_command::events_command, help_command::help_command, run_command::run_command,
-    status_command::status_command,
+    status_command::status_command, version_command::version_command,
 };
-use settings::COMMAND_HELP;
+use output::Failure;
+use settings::{COMMAND_HELP, COMMAND_VERSION};
 
 async fn run(locale: Locale) -> Result<ExitCode, Message> {
     let mut arguments = std::env::args_os();
@@ -25,6 +28,7 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
     };
     match (command.to_str(), rest) {
         (Some(COMMAND_HELP), []) => help_command(locale),
+        (Some(COMMAND_VERSION), []) => version_command(),
         (Some(COMMAND_STATUS), [task_id]) => status_command(locale, task_id),
         (Some(COMMAND_EVENTS), [task_id]) => events_command(task_id, None),
         (Some(COMMAND_EVENTS), [task_id, after]) => events_command(task_id, Some(after)),
@@ -33,13 +37,23 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
     }
 }
 
+fn report_failure(error: &Message, locale: Locale) -> ExitCode {
+    let message = error.text(locale);
+    show_text(&message);
+    let failure = Failure {
+        error_code: error.code(),
+        message: &message,
+    };
+    if let Err(unprinted) = print_json(&failure) {
+        show_text(&unprinted.text(locale));
+    }
+    ExitCode::FAILURE
+}
+
 pub async fn execute() -> ExitCode {
     let locale = Locale::from_env();
     match run(locale).await {
         Ok(code) => code,
-        Err(message) => {
-            eprintln!("{}", message.text(locale));
-            ExitCode::FAILURE
-        }
+        Err(error) => report_failure(&error, locale),
     }
 }

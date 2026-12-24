@@ -53,6 +53,7 @@ pub mod store {
     pub use approval_limits::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
     pub use approval_status::ApprovalStatus;
     pub use approvals::{Claim, PreparedIntent, TaskSpec};
+    pub use event_kind::EVENT_TYPES;
     pub use sqlite_settings::EVENT_PAGE_SIZE;
     pub use task_state::TaskState;
     pub use task_store::{StoreAccess, StoreError, TaskEvent, TaskRecord, TaskStore};

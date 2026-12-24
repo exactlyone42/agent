@@ -10,10 +10,7 @@ pub fn events_command(task_id: &OsStr, after: Option<&OsStr>) -> Result<ExitCode
         None => 0,
     };
     for event in open_store(StoreAccess::Read)?.events(task_id, after_seq)? {
-        println!(
-            "{}",
-            serde_json::to_string(&event).map_err(|_| Message::OutputFailed)?
-        );
+        print_json(&event)?;
     }
     Ok(ExitCode::SUCCESS)
 }

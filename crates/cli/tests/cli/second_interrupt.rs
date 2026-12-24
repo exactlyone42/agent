@@ -46,10 +46,11 @@ fn second_interrupt_exits_even_when_file_open_is_stuck() {
     running.signal(libc::SIGINT);
     let outcome = running.finish();
     assert_eq!(outcome.code(), Some(130), "{}", outcome.stderr);
-    assert_eq!(outcome.stdout, "");
     assert_eq!(std::fs::read_to_string(&source).unwrap(), "preserve source");
     assert!(!output.exists());
-    let (status, events) = stored_result(&case, &task_id_of(&outcome.stderr));
+    let task_id = task_id_of(&outcome.stderr);
+    assert_eq!(outcome.json()["task_id"], task_id);
+    let (status, events) = stored_result(&case, &task_id);
     assert_eq!(status["recorded_state"], "running");
     assert_eq!(events.len(), 1);
 }

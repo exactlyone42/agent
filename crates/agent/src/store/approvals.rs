@@ -221,6 +221,16 @@ impl TaskStore {
         Ok(())
     }
 
+    pub fn denied_tools(&self, task_id: &str) -> Result<Vec<String>, StoreError> {
+        let mut query = self.connection.prepare(
+            "SELECT DISTINCT tool_name FROM tool_intents WHERE task_id=?1 AND status=?2 ORDER BY tool_name",
+        )?;
+        let names = query.query_map(params![task_id, IntentStatus::Denied], |r| {
+            r.get("tool_name")
+        })?;
+        Ok(names.collect::<Result<Vec<_>, _>>()?)
+    }
+
     pub fn record_rejection(&mut self, task_id: &str, dispatch_id: &str) -> Result<(), StoreError> {
         let transaction = self
             .connection

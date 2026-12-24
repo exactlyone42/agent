@@ -1,11 +1,15 @@
 mod accept_loop;
+mod assert_contract;
 mod await_flag;
 mod case;
+mod closed_output;
 mod collect_lines;
 mod command_arguments;
 mod compile_fixture;
 mod completion;
+mod contract_v1;
 mod english_messages;
+mod error_codes;
 mod existing_directory_without_database;
 mod fake_server;
 mod file_task_handler;
@@ -16,6 +20,7 @@ mod invalid_state_directory;
 mod locale_selection;
 mod open_database;
 mod outcome;
+mod output_only_task;
 mod planned_call;
 mod queries_refuse_missing;
 mod read_request;
@@ -35,6 +40,8 @@ mod write_redirect;
 #[cfg(unix)]
 #[cfg(unix)]
 mod fifo_source;
+#[cfg(target_os = "linux")]
+mod full_output;
 #[cfg(unix)]
 mod hold_until_disconnect;
 #[cfg(unix)]

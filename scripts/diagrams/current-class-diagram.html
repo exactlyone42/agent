@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>現況類別圖</title>
+    <style>
+      @page {
+        size: 1900px 1530px;
+        margin: 0;
+        background: #fff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-family: "Noto Sans CJK TC", sans-serif;
+        color: #2b2416;
+      }
+      .page {
+        position: relative;
+        width: 1900px;
+        height: 1530px;
+        background: #fffaf0;
+        overflow: hidden;
+      }
+      .page svg,
+      .title,
+      .sub,
+      .foot,
+      .group,
+      .box,
+      .label {
+        position: absolute;
+      }
+      .page svg {
+        left: 0;
+        top: 0;
+      }
+      .title {
+        left: 30px;
+        top: 22px;
+        font-size: 38px;
+        font-weight: 700;
+      }
+      .sub {
+        left: 30px;
+        top: 84px;
+        width: 1840px;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .foot {
+        left: 30px;
+        top: 1492px;
+        width: 1840px;
+        font-size: 14px;
+      }
+      .group {
+        border: 1.5px dashed #c9a75c;
+        border-radius: 14px;
+      }
+      .group > b {
+        position: absolute;
+        left: 18px;
+        top: -13px;
+        padding: 0 8px;
+        background: #fffaf0;
+        font-size: 17px;
+        white-space: nowrap;
+      }
+      .label {
+        padding: 0 5px;
+        background: #fffaf0;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .box {
+        padding: 6px 12px;
+        border: 2px solid #7a5212;
+        border-radius: 7px;
+        background: #fff0d2;
+        overflow: hidden;
+      }
+      .box.unused {
+        border: 2px dashed #2f7a3d;
+        background: #dff2df;
+      }
+      .box.outside {
+        border: 2px dashed #8a8a8a;
+        background: #eee;
+      }
+      .box.key {
+        background: #fffaf0;
+      }
+      .box i,
+      .box b {
+        display: block;
+        text-align: center;
+      }
+      .box i {
+        font-size: 12.5px;
+        font-style: normal;
+      }
+      .box b {
+        font-size: 18px;
+        line-height: 1.45;
+      }
+      .box div {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid #0003;
+      }
+      .box p {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <svg width="1900" height="1530">
+        <defs>
+          <marker
+            id="solid"
+            markerUnits="userSpaceOnUse"
+            markerWidth="16"
+            markerHeight="16"
+            refX="11"
+            refY="7"
+            orient="auto"
+          >
+            <path d="M0 0L13 7L0 14z" fill="#7a5212" />
+          </marker>
+          <marker
+            id="open"
+            markerUnits="userSpaceOnUse"
+            markerWidth="18"
+            markerHeight="18"
+            refX="13"
+            refY="8"
+            orient="auto"
+          >
+            <path
+              d="M1 1L14 8L1 15z"
+              fill="#fffaf0"
+              stroke="#7a5212"
+              stroke-width="2"
+            />
+          </marker>
+        </defs>
+        <line
+          x1="950"
+          y1="350"
+          x2="950"
+          y2="392"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="1530"
+          y1="250"
+          x2="1554"
+          y2="250"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="1715"
+          y1="474"
+          x2="1715"
+          y2="534"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="240"
+          y1="674"
+          x2="240"
+          y2="736"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          stroke-dasharray="7 5"
+          marker-end="url(#open)"
+        />
+        <line
+          x1="400"
+          y1="690"
+          x2="400"
+          y2="736"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="1000"
+          y1="690"
+          x2="1000"
+          y2="736"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="690"
+          y1="952"
+          x2="690"
+          y2="970"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="850"
+          y1="1065"
+          x2="826"
+          y2="1065"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="1160"
+          y1="1065"
+          x2="1184"
+          y2="1065"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          marker-end="url(#solid)"
+        />
+        <line
+          x1="170"
+          y1="1172"
+          x2="170"
+          y2="1240"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          stroke-dasharray="7 5"
+          marker-end="url(#open)"
+        />
+        <line
+          x1="520"
+          y1="1172"
+          x2="520"
+          y2="1240"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          stroke-dasharray="7 5"
+          marker-end="url(#open)"
+        />
+        <line
+          x1="690"
+          y1="1172"
+          x2="690"
+          y2="1240"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          stroke-dasharray="7 5"
+          marker-end="url(#open)"
+        />
+        <line
+          x1="1745"
+          y1="1172"
+          x2="1745"
+          y2="1240"
+          stroke="#7a5212"
+          stroke-width="2.5"
+          stroke-dasharray="7 5"
+          marker-end="url(#open)"
+        />
+      </svg>
+      <div class="title">現況類別圖：七個 crate 的型別與依賴</div>
+      <div class="sub">
+        只畫目前程式裡已有的主要型別（crate 是 Rust
+        的獨立編譯套件）。目標設計另見 target-class-diagram.pdf。
+      </div>
+      <div
+        class="group"
+        style="left: 30px; top: 150px; width: 380px; height: 200px"
+      >
+        <b>xtask crate（檢查工具）</b>
+      </div>
+      <div
+        class="group"
+        style="left: 430px; top: 150px; width: 1100px; height: 200px"
+      >
+        <b>cli crate（入口）</b>
+      </div>
+      <div
+        class="group"
+        style="left: 1560px; top: 150px; width: 310px; height: 1022px"
+      >
+        <b>openai crate</b>
+      </div>
+      <div
+        class="group"
+        style="left: 30px; top: 398px; width: 1500px; height: 292px"
+      >
+        <b>agent crate（組裝、任務流程、任務庫）</b>
+      </div>
+      <div
+        class="group"
+        style="left: 30px; top: 742px; width: 440px; height: 430px"
+      >
+        <b>approval crate</b>
+      </div>
+      <div
+        class="group"
+        style="left: 500px; top: 742px; width: 1030px; height: 430px"
+      >
+        <b>capabilities crate（具體能力的實作）</b>
+      </div>
+      <div
+        class="group"
+        style="left: 30px; top: 1222px; width: 1840px; height: 250px"
+      >
+        <b style="left: 760px"
+          >harness crate（核心與能力契約，不依賴本專案其他 crate）</b
+        >
+      </div>
+      <div
+        class="box"
+        style="left: 50px; top: 174px; width: 340px; height: 160px"
+      >
+        <i>«不被其他 crate 依賴»</i><b>xtask</b>
+        <div>
+          <p>gate：快檢（目錄登記、格式、靜態檢查、測試）</p>
+          <p>all：完整檢查，含變異測試</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 450px; top: 174px; width: 236px; height: 160px"
+      >
+        <i>«從任務檔讀入»</i><b>Request</b>
+        <div>
+          <p>endpoint、model、task: FileTask</p>
+          <p>FileTask 內含 allowed_tools</p>
+        </div>
+        <div><p>load(path)</p></div>
+      </div>
+      <div
+        class="box"
+        style="left: 702px; top: 174px; width: 280px; height: 160px"
+      >
+        <i>«run、status、events、version»</i><b>命令函式</b>
+        <div>
+          <p>run_command 建立 OpenAi 連線，再呼叫 run_file_task</p>
+          <p>open_store 開任務庫</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 998px; top: 174px; width: 236px; height: 160px"
+      >
+        <i>«stdout，每行一個 JSON»</i><b>輸出</b>
+        <div>
+          <p>Started、Finished、Cancelled</p>
+          <p>Version、Failure</p>
+        </div>
+        <div><p>print_json(value)</p></div>
+      </div>
+      <div
+        class="box"
+        style="left: 1250px; top: 174px; width: 262px; height: 160px"
+      >
+        <i>«stderr 的文字與錯誤代碼»</i><b>Message、Notice</b>
+        <div>
+          <p>Message：錯誤；Notice：提示</p>
+          <p>Locale：中文或英文</p>
+        </div>
+        <div><p>code()：對應到 ErrorCode</p></div>
+      </div>
+      <div
+        class="box"
+        style="left: 1578px; top: 174px; width: 274px; height: 300px"
+      >
+        <i>«實作 Model»</i><b>OpenAi</b>
+        <div>
+          <p>endpoint、model</p>
+          <p>金鑰與逾時</p>
+        </div>
+        <div>
+          <p>new(...)</p>
+          <p>complete(...)：送請求、解析回覆</p>
+          <p>Message、ToolSpec 轉成 OpenAI 格式</p>
+        </div>
+      </div>
+      <div
+        class="box outside"
+        style="left: 1578px; top: 540px; width: 274px; height: 130px"
+      >
+        <i>«另一個 repo 的 Gateway»</i><b>模型服務（外部）</b>
+        <div><p>不是這個 repo 寫的</p></div>
+      </div>
+      <div
+        class="box"
+        style="left: 50px; top: 422px; width: 390px; height: 252px"
+      >
+        <i>«task_approval 模組：接任務庫»</i><b>TaskStore、TaskApprovals</b>
+        <div>
+          <p>TaskStore：SQLite 任務庫；EVENT_TYPES</p>
+          <p>TaskSpec、TaskRecord、TaskState</p>
+          <p>TaskEvent：事件，含 tool_name</p>
+        </div>
+        <div>
+          <p>start_spec、finish、status、events</p>
+          <p>prepare_intent、claim、receipt、denied_tools</p>
+          <p>TaskApprovals 實作 ApprovalStore</p>
+          <p>task_gate：組出 TaskGate（套任務庫）</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 456px; top: 422px; width: 300px; height: 252px"
+      >
+        <b>任務流程 task.rs</b>
+        <div>
+          <p>FileTask、TaskReport、TaskError</p>
+          <p>file_check：輸入檢查、結果驗證</p>
+          <p>ToolRefusal：工具拒絕原因</p>
+        </div>
+        <div>
+          <p>run_file_task：組出 AgentRuntime，載入 Loop、ToolCalling</p>
+          <p>ReadInput、WriteOutput 實作 Tool</p>
+          <p>任務上限 120 秒；照 allowed_tools</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 772px; top: 422px; width: 370px; height: 252px"
+      >
+        <b>AgentRuntime&lt;M, H&gt;</b>
+        <div>
+          <p>agent、model、hook</p>
+          <p>tools、capabilities</p>
+        </div>
+        <div>
+          <p>new、hook、time_limit、tool、capability、run</p>
+          <p>事件進、意圖出、仲裁、執行效果</p>
+          <p>執行前先問 forbids，再問 Hook</p>
+          <p>Note 併入下一次模型呼叫</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 1158px; top: 422px; width: 354px; height: 252px"
+      >
+        <b>Arbitration、RunState</b>
+        <div>
+          <p>RunState：work、pending、queue、turn</p>
+          <p>Arbitration：stop、ask、answer、calls、notes</p>
+        </div>
+        <div>
+          <p>decide：停止優先，再問模型勝過答案</p>
+          <p>PendingTools：待回報的工具呼叫</p>
+          <p>停止前替沒有結果的呼叫補上結果</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 50px; top: 766px; width: 400px; height: 186px"
+      >
+        <i>«實作 Hook»</i><b>ApprovalGate&lt;S&gt;</b>
+        <div><p>policy、store: S</p></div>
+        <div>
+          <p>new</p>
+          <p>on_dispatch：記意圖、查清單</p>
+          <p>on_outcome：記收據</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 50px; top: 976px; width: 400px; height: 178px"
+      >
+        <b>ApprovalStore（trait）、Policy</b>
+        <div>
+          <p>Policy：max_calls、claim_wait、receipt_wait</p>
+          <p>Claim、Fault、Messages</p>
+        </div>
+        <div><p>prepare、claim、receipt、reject</p></div>
+      </div>
+      <div
+        class="box unused"
+        style="left: 520px; top: 766px; width: 340px; height: 186px"
+      >
+        <i>«實作 Capability；CLI 尚未載入»</i><b>Planner</b>
+        <div><p>board: PlanBoard、nudges、max_nudges</p></div>
+        <div>
+          <p>on_event：計畫沒做完就提 Note</p>
+          <p>加再問模型，3 次後停止</p>
+          <p>forbids：只開目前步驟的工具</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 880px; top: 766px; width: 300px; height: 186px"
+      >
+        <i>«實作 Capability；已載入»</i><b>Loop</b>
+        <div><p>max_turns（預設 8）</p></div>
+        <div>
+          <p>on_event：還有工具結果就再想一次</p>
+          <p>完成或超過回合上限就停</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 1200px; top: 766px; width: 312px; height: 186px"
+      >
+        <i>«實作 Capability；已載入»</i><b>ToolCalling</b>
+        <div><p>on_event：模型要的每個工具，各提一個執行意圖</p></div>
+      </div>
+      <div
+        class="box unused"
+        style="left: 520px; top: 976px; width: 300px; height: 178px"
+      >
+        <i>«CLI 尚未載入»</i><b>PlanBoard、Plan、Step</b>
+        <div>
+          <p>PlanBoard：共用的計畫狀態</p>
+          <p>Step：id、goal、check、tools、done</p>
+        </div>
+        <div>
+          <p>set、complete、current、allows</p>
+          <p>上限 20 步、最多修正 2 次</p>
+        </div>
+      </div>
+      <div
+        class="box unused"
+        style="left: 850px; top: 976px; width: 310px; height: 178px"
+      >
+        <i>«實作 Tool；CLI 尚未載入»</i><b>PlanSetTool、PlanDoneTool</b>
+        <div>
+          <p>board: PlanBoard</p>
+          <p>checks: Checks</p>
+        </div>
+        <div>
+          <p>plan_set：設定或修正計畫</p>
+          <p>plan_done：跑檢查，通過才完成</p>
+        </div>
+      </div>
+      <div
+        class="box unused"
+        style="left: 1190px; top: 976px; width: 322px; height: 178px"
+      >
+        <i>«CLI 尚未載入»</i><b>Checks、StepCheck（trait）</b>
+        <div>
+          <p>Checks：with、find（依名稱登記）</p>
+          <p>StepCheck：run 回傳通過或原因</p>
+          <p>CLI 尚未登記任何真實檢查</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 50px; top: 1246px; width: 240px; height: 206px"
+      >
+        <b>Hook（trait）</b>
+        <div>
+          <p>Dispatch、DispatchAction</p>
+          <p>Outcome、OutcomeAction</p>
+        </div>
+        <div>
+          <p>on_dispatch：執行前</p>
+          <p>on_outcome：執行後</p>
+          <p>()：預設放行</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 306px; top: 1246px; width: 250px; height: 206px"
+      >
+        <b>Capability（trait）</b>
+        <div><p>CapabilityContext：turn、pending_tools</p></div>
+        <div>
+          <p>id()</p>
+          <p>on_event(event, context) → Vec&lt;Intent&gt;</p>
+          <p>forbids(call)：預設不否決</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 572px; top: 1246px; width: 236px; height: 206px"
+      >
+        <b>Tool（trait）</b>
+        <div>
+          <p>spec()：名稱與參數</p>
+          <p>call(args)：執行工具</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 824px; top: 1246px; width: 262px; height: 206px"
+      >
+        <b>Event、Intent、Effect</b>
+        <div>
+          <p>Event：TaskReceived、ModelReplied、ToolReported</p>
+          <p>Intent：AskModel、CallTool、Answer、Stop、Note</p>
+          <p>Effect：CallModel、RunTool</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 1102px; top: 1246px; width: 240px; height: 206px"
+      >
+        <b>MortalAgent</b>
+        <div>
+          <p>id、identity、goals</p>
+          <p>capabilities:</p>
+          <p>Vec&lt;CapabilityBinding&gt;</p>
+        </div>
+        <div><p>think：呼叫模型一次</p></div>
+      </div>
+      <div
+        class="box"
+        style="left: 1358px; top: 1246px; width: 262px; height: 206px"
+      >
+        <b>資料型別</b>
+        <div>
+          <p>Work、Goal、AgentIdentity</p>
+          <p>Message、ToolCall、ToolSpec</p>
+          <p>RunOutput：messages、result</p>
+          <p>StopReason：七種停止原因</p>
+          <p>RunError、ModelError、ToolError</p>
+        </div>
+      </div>
+      <div
+        class="box"
+        style="left: 1636px; top: 1246px; width: 216px; height: 206px"
+      >
+        <b>Model（trait）</b>
+        <div>
+          <p>complete(messages, tools)</p>
+          <p>→ 模型回覆</p>
+        </div>
+      </div>
+      <div
+        class="box key"
+        style="left: 1578px; top: 742px; width: 274px; height: 412px"
+      >
+        <b>圖例與讀法</b>
+        <div>
+          <p>黃色實線框：CLI 執行時會用到</p>
+          <p>綠色虛線框：有程式與測試，CLI 尚未載入</p>
+          <p>灰色虛線框：外部服務</p>
+        </div>
+        <div>
+          <p>
+            箭頭由使用的一方指向被使用的一方。虛線加空心三角表示「實作該介面」。
+          </p>
+        </div>
+        <div>
+          <p>
+            agent 依賴 harness、capabilities、approval；cli 依賴
+            agent、openai；capabilities、approval、openai 依賴
+            harness。依賴線只畫跨層的幾條，其餘略。
+          </p>
+        </div>
+      </div>
+      <div class="label" style="left: 962px; top: 360px">
+        呼叫 run_file_task
+      </div>
+      <div class="label" style="left: 1725px; top: 494px">請求</div>
+      <div class="label" style="left: 250px; top: 704px">
+        實作 ApprovalStore
+      </div>
+      <div class="label" style="left: 410px; top: 704px">掛成 Hook</div>
+      <div class="label" style="left: 1012px; top: 704px">
+        組裝時載入 Loop、ToolCalling
+      </div>
+      <div class="label" style="left: 180px; top: 1186px">實作 Hook</div>
+      <div class="label" style="left: 530px; top: 1186px">實作 Capability</div>
+      <div class="label" style="left: 700px; top: 1186px">實作 Tool</div>
+      <div class="label" style="left: 1755px; top: 1186px">實作 Model</div>
+      <div class="foot">
+        agent platform｜現況類別圖｜出處：各 crate src 的 pub 型別與
+        impl（2026-12-24 讀取）；只列主要型別
+      </div>
+    </div>
+  </body>
+</html>

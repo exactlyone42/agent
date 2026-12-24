@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn zh_tw_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號]\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號。\n目前為開發入口，只連本機模型服務；不需人工批准，只有列在 allowed_tools 的工具會執行。尚非企業正式發布。"
+            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號]\n      {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號。\n目前為開發入口，只連本機模型服務；不需人工批准，只有列在 allowed_tools 的工具會執行。尚非企業正式發布。"
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} 不可為空"),
         Message::NoUserDataDir => format!("找不到使用者資料目錄，請設定 {STATE_DIR_ENV}"),
@@ -35,11 +35,6 @@ pub fn zh_tw_text(message: &Message) -> String {
         Message::WorkingDirUnavailable => "無法取得工作目錄".into(),
         Message::TaskRecordPoisoned => "任務紀錄狀態異常".into(),
         Message::OutcomeUnknown => "工具結果未確認，請核對紀錄與成果後再接續".into(),
-        Message::StatusMayBeStale => {
-            "這是最後保存的狀態，不能確認程序仍在執行；請先核對成果，不要直接重跑。".into()
-        }
-        Message::TaskStarted(task_id) => format!("任務編號：{task_id}"),
-        Message::TaskCancelled => "已停止本機任務；已建立的成果會保留，請核對後再接續。".into(),
         Message::Store(error) => zh_tw_store_text(error).into(),
         Message::Task(error) => zh_tw_task_text(error).into(),
         Message::FinishUnconfirmed(error) => {

@@ -13,8 +13,13 @@ fn state_directory_and_database_links_are_rejected() {
     std::fs::write(&target, "preserve this file").expect("target file");
     let database = case.database();
     run_each(
-        ["public_directory", "symlink", "hardlink", "fifo"],
-        |scenario| {
+        [
+            ("public_directory", "state_dir_too_open"),
+            ("symlink", "database_not_plain"),
+            ("hardlink", "database_hard_link"),
+            ("fifo", "database_not_plain"),
+        ],
+        |(scenario, code)| {
             match scenario {
                 "public_directory" => set_mode(&state, 0o755),
                 "symlink" => std::os::unix::fs::symlink(&target, &database).expect("symlink"),
@@ -28,7 +33,7 @@ fn state_directory_and_database_links_are_rejected() {
                 std::fs::remove_file(&database).expect("remove injected database");
             }
             assert_eq!(result.code(), Some(1));
-            assert_eq!(result.stdout, "");
+            assert_eq!(result.error_code(), code);
             assert_eq!(
                 std::fs::read_to_string(&target).expect("target"),
                 "preserve this file"

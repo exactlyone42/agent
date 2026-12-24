@@ -1,7 +1,8 @@
 use crate::prelude::*;
 use crate::{
-    output::Cancelled, output::Finished, request::Request, settings::INTERRUPTED_EXIT_CODE,
-    settings::MODEL_REQUEST_TIMEOUT, settings::REVIEW_NEEDED_EXIT_CODE,
+    output::{Cancelled, Finished, Started},
+    request::Request,
+    settings::{INTERRUPTED_EXIT_CODE, MODEL_REQUEST_TIMEOUT, REVIEW_NEEDED_EXIT_CODE},
 };
 use agent_harness_openai::OpenAi;
 use agent_platform_agent::{
@@ -49,25 +50,32 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
     let (task_id, generation) = store.start_spec(&spec)?;
     let store = Arc::new(Mutex::new(store));
     let gate = task_gate(store.clone(), task_id.clone(), cancellation.clone());
-    eprintln!("{}", Message::TaskStarted(task_id.clone()).text(locale));
+    let announced = print_json(&Started {
+        state: TaskState::Running.as_str(),
+        task_id: &task_id,
+    });
+    if announced.is_err() {
+        cancellation.cancel();
+    }
+    Notice::TaskStarted(&task_id).show(locale);
     let result = run_file_task(model, request.task, cancellation, gate, TASK_TIMEOUT).await;
     let mut store = store.lock().map_err(|_| Message::TaskRecordPoisoned)?;
     store
         .finish(&task_id, generation, &result)
         .map_err(Message::FinishUnconfirmed)?;
+    announced?;
+    for name in store.denied_tools(&task_id)? {
+        Notice::ToolNotAllowed(&name).show(locale);
+    }
     let recorded_state = store.status(&task_id)?.recorded_state;
     let report = match result {
         Err(TaskError::Cancelled { artifact_created }) => {
-            println!(
-                "{}",
-                serde_json::to_string(&Cancelled {
-                    artifact_created,
-                    state: &recorded_state,
-                    task_id: &task_id,
-                })
-                .map_err(|_| Message::OutputFailed)?
-            );
-            eprintln!("{}", Message::TaskCancelled.text(locale));
+            print_json(&Cancelled {
+                artifact_created,
+                state: &recorded_state,
+                task_id: &task_id,
+            })?;
+            Notice::TaskCancelled.show(locale);
             return Ok(ExitCode::from(INTERRUPTED_EXIT_CODE));
         }
         other => other?,
@@ -75,15 +83,11 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
     if recorded_state == TaskState::OutcomeUnknown.as_str() {
         return Err(Message::OutcomeUnknown);
     }
-    println!(
-        "{}",
-        serde_json::to_string(&Finished {
-            artifact: &report.artifact,
-            assistant_message: &report.assistant_message,
-            task_id: &task_id,
-        })
-        .map_err(|_| Message::OutputFailed)?
-    );
+    print_json(&Finished {
+        artifact: &report.artifact,
+        assistant_message: &report.assistant_message,
+        task_id: &task_id,
+    })?;
     Ok(if report.artifact == ArtifactState::Verified {
         ExitCode::SUCCESS
     } else {

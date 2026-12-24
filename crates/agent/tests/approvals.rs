@@ -57,6 +57,12 @@ fn only_listed_tools_can_be_claimed() -> Result<(), Box<dyn std::error::Error>> 
         let prepared =
             store.prepare_intent(&id, 1, "call-2", "write_output", r#"{"content":"x"}"#)?;
         assert_eq!(store.claim(&prepared)?, write, "{tools:?}");
+        let denied: Vec<_> = [("read_input", read), ("write_output", write)]
+            .into_iter()
+            .filter(|(_, claim)| *claim == Claim::Denied)
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(store.denied_tools(&id)?, denied, "{tools:?}");
         drop(store);
         std::fs::remove_file(path)?;
     }

@@ -1,7 +1,7 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Capability, CapabilityBinding, CapabilityContext,
     Effect, Event, Goal, Intent, Message, Model, ModelError, ModelFailure, ModelReply, MortalAgent,
-    ToolCall, ToolSpec, Work,
+    RunOutput, StopReason, ToolCall, ToolSpec, Work,
 };
 use serde_json::json;
 use std::sync::{
@@ -65,6 +65,18 @@ async fn think_after_cancel_never_reaches_the_model() {
         Err(ModelFailure::Cancelled)
     );
     assert_eq!(asked.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_model_failure_ends_the_run_with_the_matching_reason() {
+    let reason = |failure| {
+        let result = Err(ModelError::new(failure, "why").into());
+        let messages = Vec::new();
+        RunOutput { messages, result }.stop_reason()
+    };
+    assert_eq!(reason(ModelFailure::Cancelled), StopReason::Cancelled);
+    assert_eq!(reason(ModelFailure::TimedOut), StopReason::TimedOut);
+    assert_eq!(reason(ModelFailure::Refused), StopReason::ModelFailed);
 }
 
 #[test]

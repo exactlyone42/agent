@@ -66,6 +66,7 @@ fn a_full_disk_leaves_the_file_as_it_was() {
         assert_eq!(outcome.code(), Some(2), "{}", outcome.stderr);
         let reply = &replies(&server)[1];
         assert!(reply.contains("was not changed"), "{reply}");
+        assert!(reply.contains("No space left on device"), "{reply}");
         assert_eq!(task.read("a.txt"), "one");
         assert_eq!(names_in(&task.folder), ["a.txt"]);
         let id = task_id_of(&outcome.stderr);

@@ -89,6 +89,21 @@ fn a_settings_file_that_cannot_be_trusted_lists_no_host() {
     assert_eq!(failure(&case, COMPANY), "settings_invalid");
 }
 
+#[test]
+fn a_settings_file_as_large_as_the_limit_is_still_read() {
+    let padding = " ".repeat(64 * 1024 - LISTED.len());
+    let (case, _) = with_settings(&format!("{LISTED}{padding}"));
+    assert_eq!(failure(&case, COMPANY), "source_open_failed");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_settings_file_that_cannot_be_opened_is_not_taken_as_missing() {
+    let (case, settings) = with_settings(LISTED);
+    crate::set_mode::set_mode(&settings, 0o000);
+    assert_eq!(failure(&case, COMPANY), "settings_invalid");
+}
+
 fn save_task(case: &Case, request: &Value) -> String {
     let task_file = case.write_task(request);
     let mut task: FileTask = serde_json::from_value(request["task"].clone()).expect("task");

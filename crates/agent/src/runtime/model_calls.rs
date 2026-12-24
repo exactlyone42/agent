@@ -23,37 +23,21 @@ pub struct ModelCalls<'a, M, H> {
 impl<M: Model, H: Hook> ModelCalls<'_, M, H> {
     pub async fn ask(&self, state: &mut RunState) -> Result<(), RunError> {
         let mut attempt = 1;
-        while !self.answered(state, attempt).await? {
+        let mut wrapping_up = self.scope.budget.work_is_over();
+        while let Err(error) = self.attempt(state, attempt, wrapping_up).await? {
+            self.wait(error, attempt, wrapping_up).await?;
             attempt += 1;
+            wrapping_up = self.scope.budget.work_is_over();
         }
         Ok(())
     }
 
-    async fn answered(&self, state: &mut RunState, attempt: usize) -> Result<bool, RunError> {
-        let wrapping_up = self.scope.budget.work_is_over();
-        let error = match self.attempt(state, attempt, wrapping_up).await? {
-            Ok(reply) if wrapping_up => {
-                state.record_last_reply(reply);
-                return Ok(true);
-            }
-            Ok(reply) => {
-                state.record_reply(reply);
-                return Ok(true);
-            }
-            Err(error) => error,
-        };
-        if wrapping_up || error.failure != ModelFailure::TimedOut {
-            self.wait(error, attempt, wrapping_up).await?;
-        }
-        Ok(false)
-    }
-
     async fn attempt(
         &self,
-        state: &RunState,
+        state: &mut RunState,
         attempt: usize,
         wrapping_up: bool,
-    ) -> Result<Result<Message, ModelError>, RunError> {
+    ) -> Result<Result<(), ModelError>, RunError> {
         let mut work = state.work.clone();
         let mut specs = self.scope.specs.as_slice();
         if wrapping_up {
@@ -77,7 +61,12 @@ impl<M: Model, H: Hook> ModelCalls<'_, M, H> {
                 .map_err(|error| error.failure),
         };
         continue_after(self.hook.on_model_call(call).await)?;
-        Ok(reply.map(|reply| reply.message))
+        match reply {
+            Ok(reply) if wrapping_up => state.record_last_reply(reply.message),
+            Ok(reply) => state.record_reply(reply.message),
+            Err(error) => return Ok(Err(error)),
+        }
+        Ok(Ok(()))
     }
 
     async fn wait(
@@ -86,6 +75,9 @@ impl<M: Model, H: Hook> ModelCalls<'_, M, H> {
         attempt: usize,
         wrapping_up: bool,
     ) -> Result<(), RunError> {
+        if error.failure == ModelFailure::TimedOut && !wrapping_up {
+            return Ok(());
+        }
         let passing = matches!(
             error.failure,
             ModelFailure::Unreachable | ModelFailure::Unavailable

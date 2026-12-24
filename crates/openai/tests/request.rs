@@ -31,7 +31,8 @@ async fn serve_response(
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = Url::parse(&format!("http://{}/v1", listener.local_addr().unwrap())).unwrap();
     let handle = tokio::spawn(async move {
-        let (mut stream, _) = listener.accept().await.unwrap();
+        let accepted = tokio::time::timeout(Duration::from_secs(5), listener.accept()).await;
+        let (mut stream, _) = accepted.expect("no request arrived").unwrap();
         let mut raw = Vec::new();
         let mut chunk = [0u8; 4096];
         loop {
@@ -372,12 +373,20 @@ async fn only_the_model_name_depends_on_the_model() {
 async fn a_conversation_without_matching_results_is_never_sent() {
     let user = || Message::User("go".into());
     let both = || two_calls("");
+    let call = |id: &str| Message::call(id, "read", json!({"path": "a"}));
     let histories = [
         vec![user(), both()],
         vec![user(), both(), answered("c1")],
         vec![user(), both(), answered("c2"), answered("c1")],
         vec![user(), both(), answered("c1"), user(), answered("c2")],
         vec![user(), both(), answered("c1"), both(), answered("c2")],
+        vec![
+            user(),
+            call("c1"),
+            call("c2"),
+            answered("c1"),
+            answered("c2"),
+        ],
         vec![user(), answered("c1")],
     ];
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

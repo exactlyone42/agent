@@ -41,6 +41,30 @@ fn a_folder_that_is_missing_or_holds_private_files_is_rejected() {
 }
 
 #[test]
+fn a_folder_that_holds_only_the_task_file_or_only_the_state_is_rejected() {
+    let task = FolderTask::new(&[("a.txt", "one")]);
+    let server = serve(Vec::new(), |_| {});
+    let request = json!({
+        "endpoint": server.endpoint(),
+        "model": "fixture-model",
+        "task": {"prompt": "work", "folder": "project", "allowed_tools": ["read_file"]}
+    });
+    task.write("task.json", &request.to_string());
+    let outside = task.case.write_task(&request);
+    let attempts = [
+        (task.folder.join("task.json"), task.case.state()),
+        (outside, task.folder.join("state")),
+    ];
+    run_each(&attempts, |(file, state)| {
+        let mut command = task.case.cli(&["run", file.to_str().unwrap()]);
+        command.env("AGENT_STATE_DIR", state);
+        let outcome = task.case.execute(command);
+        assert_eq!(outcome.error_code(), "folder_rejected");
+        assert_eq!(server.requests().len(), 0);
+    });
+}
+
+#[test]
 fn tools_and_paths_that_do_not_belong_together_are_rejected() {
     let task = FolderTask::new(&[("a.txt", "one")]);
     let requests = [

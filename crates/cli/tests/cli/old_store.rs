@@ -44,7 +44,7 @@ impl OldStore {
         let task = self.case.write_task(&json!({
             "endpoint": "http://127.0.0.1:1/v1",
             "model": "fixture-model",
-            "task": {"prompt": "work", "input": "input.txt", "output": "output.txt"}
+            "task": {"prompt": "work", "input": "input.txt", "output": "output.txt", "limits": {"seconds": 1}}
         }));
         std::fs::write(self.case.root().join("input.txt"), "source").expect("source file");
         self.case.cli(&["run", task.to_str().expect("task path")])

@@ -63,10 +63,8 @@ impl TaskFolder {
 
     pub(crate) fn keep_original(&self, file: &FolderFile) -> io::Result<()> {
         let state = open_folder(&self.state)?;
-        match state.create_dir(ORIGINALS_DIRECTORY) {
-            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
-            _ => sync_folder(&state)?,
-        }
+        state.create_dir_all(ORIGINALS_DIRECTORY)?;
+        sync_folder(&state)?;
         let originals = state.open_dir_nofollow(ORIGINALS_DIRECTORY)?;
         write_beside(&originals, &file.content, &file.permissions)?
             .replace(digest(&file.content))?;

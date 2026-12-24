@@ -80,6 +80,7 @@ fn store_code(error: &StoreError) -> ErrorCode {
     match error {
         StoreError::Database(_) => ErrorCode::DatabaseFailed,
         StoreError::Incompatible => ErrorCode::DatabaseIncompatible,
+        StoreError::Backup(_) => ErrorCode::DatabaseBackupFailed,
         StoreError::NotFound => ErrorCode::TaskNotFound,
         StoreError::Conflict => ErrorCode::TaskConflict,
         StoreError::InvalidCursor => ErrorCode::NegativeEventPosition,

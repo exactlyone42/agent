@@ -1,7 +1,7 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.0",
+    "contract_version": "1.1",
     "commands": ["--help", "version", "run", "status", "events"],
     "event_types": [
       "started",
@@ -50,6 +50,7 @@
       "finish_unconfirmed",
       "database_failed",
       "database_incompatible",
+      "database_backup_failed",
       "task_not_found",
       "task_conflict",
       "negative_event_position",

@@ -2,12 +2,20 @@ pub(crate) use crate::{
     runtime::arbitration::Arbitration,
     store::{
         approval_status::ApprovalStatus,
+        backup::BackupError,
         digest::digest,
         event_kind::EventKind,
         intent_status::IntentStatus,
-        sqlite_settings::{TIMESTAMP_NOW, USES_AVAILABLE},
+        open_connection::open_connection,
+        sqlite_settings::{
+            APPLICATION_ID, FIRST_SCHEMA_VERSION, PRAGMA_APPLICATION_ID, PRAGMA_FOREIGN_KEYS,
+            PRAGMA_USER_VERSION, SCHEMA_VERSION, TIMESTAMP_NOW, UNSET_APPLICATION_ID,
+            UNSET_USER_VERSION, USES_AVAILABLE,
+        },
+        store_error::StoreError,
+        stored_versions::stored_versions,
         task_state::TaskState,
-        task_store::{StoreError, TaskStore},
+        task_store::TaskStore,
     },
     task_settings::{FILE_LIMIT, READ_INPUT_TOOL, WRITE_OUTPUT_TOOL},
 };
@@ -17,7 +25,8 @@ pub(crate) use agent_harness::{
 };
 pub(crate) use agent_harness_approval::Fault;
 pub(crate) use rusqlite::{
-    OptionalExtension, ToSql, Transaction, TransactionBehavior, params, types::ToSqlOutput,
+    Connection, OpenFlags, OptionalExtension, ToSql, Transaction, TransactionBehavior, params,
+    types::ToSqlOutput,
 };
 pub(crate) use serde::{Deserialize, Serialize};
 pub(crate) use std::{

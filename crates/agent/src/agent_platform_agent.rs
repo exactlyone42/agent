@@ -42,21 +42,28 @@ pub mod store {
     pub(crate) mod approval_limits;
     pub(crate) mod approval_status;
     pub(crate) mod approvals;
+    pub(crate) mod backup;
     pub(crate) mod close_intents;
     pub(crate) mod digest;
     pub(crate) mod event_kind;
     pub(crate) mod intent_status;
+    pub(crate) mod migrate;
+    pub(crate) mod open_connection;
     pub(crate) mod sqlite_settings;
+    pub(crate) mod store_error;
+    pub(crate) mod stored_versions;
     pub(crate) mod task_state;
     pub(crate) mod task_store;
 
     pub use approval_limits::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
     pub use approval_status::ApprovalStatus;
     pub use approvals::{Claim, PreparedIntent, TaskSpec};
+    pub use backup::BackupError;
     pub use event_kind::EVENT_TYPES;
     pub use sqlite_settings::EVENT_PAGE_SIZE;
+    pub use store_error::StoreError;
     pub use task_state::TaskState;
-    pub use task_store::{StoreAccess, StoreError, TaskEvent, TaskRecord, TaskStore};
+    pub use task_store::{StoreAccess, TaskEvent, TaskRecord, TaskStore};
 }
 
 pub mod task {

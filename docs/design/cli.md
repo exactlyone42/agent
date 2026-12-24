@@ -36,7 +36,7 @@ CLI（命令列程式）目前能做的事：在你明確授權後，讓 AI 模�
 
 ### 先查版本
 
-呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.0`。
+呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.1`。
 
 | 遇到的情況                        | 呼叫端該做的事                                                     |
 | --------------------------------- | ------------------------------------------------------------------ |
@@ -88,7 +88,7 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 | ---------------- | -------------------------------------------------------------------------------------- |
 | `event_id`       | 這筆事件的編號，不重複                                                                 |
 | `task_id`        | 屬於哪個任務                                                                           |
-| `schema_version` | 寫入這筆事件時，任務庫的資料格式版本（1 到 3）。它不是契約版本，也不會因契約改版而改變 |
+| `schema_version` | 寫入這筆事件時，任務庫的資料格式版本（1 到 4）。它不是契約版本，也不會因契約改版而改變 |
 | `generation`     | 任務的第幾次執行                                                                       |
 | `seq`            | 任務內的序號，從 1 開始連續遞增。把最後看到的 `seq` 傳回 `events`，就能接著讀          |
 | `event_type`     | 事件種類，見下表                                                                       |
@@ -119,22 +119,22 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 
 代碼不隨語言改變。以下依「該由誰處理」分組。
 
-| 代碼                                                                                                                         | 意思與處理                                                                 |
-| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `invalid_arguments`、`invalid_task_id`、`invalid_event_position`、`negative_event_position`                                  | 指令、任務編號或序號寫錯。改正呼叫方式                                     |
-| `task_file_open_failed`、`task_file_read_failed`、`task_file_too_large`、`task_file_invalid`                                 | 任務檔打不開、讀不了、超過 64 KiB，或格式錯誤。改正任務檔                  |
-| `task_content_invalid`、`task_spec_invalid`                                                                                  | 任務檔的內容不符合限制，或保存的任務規格損壞                               |
-| `endpoint_rejected`、`api_key_invalid`                                                                                       | 模型網址或名稱不接受，或 `AGENT_API_KEY` 格式錯誤。改正設定                |
-| `source_open_failed`、`source_invalid`                                                                                       | 來源檔打不開，或不是 1 MiB 以內的一般檔案                                  |
-| `state_dir_empty`、`state_dir_not_absolute`、`user_data_dir_not_found`、`state_dir_create_failed`、`working_dir_unavailable` | 狀態資料夾或目前資料夾無法決定或建立                                       |
-| `state_dir_missing`、`database_unreadable`、`task_not_found`                                                                 | 沒有任務資料，或沒有這個任務                                               |
-| `state_dir_not_plain`、`state_dir_too_open`、`database_not_plain`、`database_hard_link`                                      | 資料夾或資料庫是連結，或別人也能存取。由使用者檢查後修正，程式不可自動修改 |
-| `database_failed`、`database_incompatible`、`task_conflict`                                                                  | 任務庫讀寫失敗、版本不合，或任務紀錄已被別的程序更新                       |
-| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗、執行中出錯，或超過總時限                                 |
-| `tool_call_invalid`、`tool_state_invalid`、`task_record_poisoned`、`interrupt_handler_failed`、`output_failed`               | 程式內部狀態不對，或無法輸出。保留紀錄並回報                               |
-| `artifact_missing`、`artifact_incomplete`、`verification_failed`                                                             | 沒有成果、成果不完整，或內容與 `expected` 不同。不可當成完成               |
-| `outcome_unknown`、`finish_unconfirmed`                                                                                      | 不能確定結果。先核對成果與紀錄，**不可直接重跑**                           |
-| `task_cancelled`                                                                                                             | 保留給取消。目前 `run` 被取消時輸出取消結果並以 130 結束，不會印這個代碼   |
+| 代碼                                                                                                                         | 意思與處理                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `invalid_arguments`、`invalid_task_id`、`invalid_event_position`、`negative_event_position`                                  | 指令、任務編號或序號寫錯。改正呼叫方式                                                           |
+| `task_file_open_failed`、`task_file_read_failed`、`task_file_too_large`、`task_file_invalid`                                 | 任務檔打不開、讀不了、超過 64 KiB，或格式錯誤。改正任務檔                                        |
+| `task_content_invalid`、`task_spec_invalid`                                                                                  | 任務檔的內容不符合限制，或保存的任務規格損壞                                                     |
+| `endpoint_rejected`、`api_key_invalid`                                                                                       | 模型網址或名稱不接受，或 `AGENT_API_KEY` 格式錯誤。改正設定                                      |
+| `source_open_failed`、`source_invalid`                                                                                       | 來源檔打不開，或不是 1 MiB 以內的一般檔案                                                        |
+| `state_dir_empty`、`state_dir_not_absolute`、`user_data_dir_not_found`、`state_dir_create_failed`、`working_dir_unavailable` | 狀態資料夾或目前資料夾無法決定或建立                                                             |
+| `state_dir_missing`、`database_unreadable`、`task_not_found`                                                                 | 沒有任務資料，或沒有這個任務                                                                     |
+| `state_dir_not_plain`、`state_dir_too_open`、`database_not_plain`、`database_hard_link`                                      | 資料夾或資料庫是連結，或別人也能存取。由使用者檢查後修正，程式不可自動修改                       |
+| `database_failed`、`database_incompatible`、`database_backup_failed`、`task_conflict`                                        | 任務庫讀寫失敗、版本不合、升級前的備份沒有通過核對（舊資料沒有變更），或任務紀錄已被別的程序更新 |
+| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗、執行中出錯，或超過總時限                                                       |
+| `tool_call_invalid`、`tool_state_invalid`、`task_record_poisoned`、`interrupt_handler_failed`、`output_failed`               | 程式內部狀態不對，或無法輸出。保留紀錄並回報                                                     |
+| `artifact_missing`、`artifact_incomplete`、`verification_failed`                                                             | 沒有成果、成果不完整，或內容與 `expected` 不同。不可當成完成                                     |
+| `outcome_unknown`、`finish_unconfirmed`                                                                                      | 不能確定結果。先核對成果與紀錄，**不可直接重跑**                                                 |
+| `task_cancelled`                                                                                                             | 保留給取消。目前 `run` 被取消時輸出取消結果並以 130 結束，不會印這個代碼                         |
 
 ### 工具不在允許清單時
 
@@ -191,11 +191,40 @@ target/debug/agent-platform events <任務編號> 0
 
 資料預設放在作業系統規定的個人本機資料目錄，位置由 Rust 函式庫 directories 6.0.0 決定；Linux 通常是 `~/.local/share/agent-platform`，macOS 是 `~/Library/Application Support/agent-platform`，Windows 是個人的 LocalAppData 下 `agent-platform/data`。可用 `AGENT_STATE_DIR` 指定本機資料目錄的絕對路徑（從根目錄寫起）。Unix 新目錄權限為 700（只有擁有者能存取）；既有目錄若允許其他使用者存取便拒絕。最末層目錄／資料庫不接受符號連結（指向別處的捷徑），Unix 資料庫也拒絕硬連結（同一份內容的另一個檔名）與管線（等對方寫入才有資料的特殊檔）。
 
-資料庫名稱為 `tasks.sqlite3`，是 SQLite（單一檔案的內嵌式資料庫）格式。除了狀態與事件，目前也保存本次檔案任務的需求、工作目錄、模型服務網址、核對內容、允許清單，以及工具參數；其中可能含使用者文件內容，應放在個人受限資料目錄。API 金鑰不保存於任務規格，事件本身不放原文；目前沒有命令會輸出工具參數。這些紀錄還不足以完整恢復中斷的任務，不提供自動續跑。
+資料庫名稱為 `tasks.sqlite3`，是 SQLite（單一檔案的內嵌式資料庫）格式。除了狀態與事件，目前也保存本次檔案任務的需求、工作目錄、模型服務網址、核對內容、允許清單，以及工具參數；其中可能含使用者文件內容，應放在個人受限資料目錄。API 金鑰不保存於任務規格，事件本身不放原文；目前沒有命令會輸出工具參數。任務庫第 4 版已備好對話、模型用量、待處理的請求、檔案變動與停止原因的存放位置，但目前還沒有程式寫入。這些紀錄還不足以完整恢復中斷的任務，不提供自動續跑。
 
-狀態與事件在同一筆交易內寫入，過時結果或重複結果會被拒絕。資料庫每次忙碌等待上限 500 ms；領用工具紀錄時，只有 SQLite 明確回報 BUSY 時，才在 120 秒內繼續重試，此時尚未派工具，不會重送任何工具副作用（對檔案的實際改動）。其他資料錯誤直接停止。舊版資料使用順序遷移（依序把舊資料結構升級到新版），已套用的 SQL 不原位改寫。
+狀態與事件在同一筆交易內寫入，過時結果或重複結果會被拒絕。資料庫每次忙碌等待上限 500 ms；領用工具紀錄時，只有 SQLite 明確回報 BUSY 時，才在 120 秒內繼續重試，此時尚未派工具，不會重送任何工具副作用（對檔案的實際改動）。其他資料錯誤直接停止。
 
-資料庫使用固定版本的 Rust 函式庫 rusqlite 0.41.0 與內附 SQLite，開啟 WAL 日誌（先寫日誌再改資料，異常中斷後能回復）、FULL 同步（每次提交都等資料真正寫入磁碟）及外鍵（強制資料表關聯一致），並讀回設定確認生效。WAL 要求本機檔案系統，**目前尚未自動辨識所有網路掛載，不可放在 NAS、NFS、SMB 等網路磁碟或同步資料夾**。Windows ACL（檔案存取權限清單）、父層路徑替換、網路掛載拒絕及備份還原仍是未過的企業發布門檻；本機 700 權限檢查不能替代它們。直接取得資料庫檔案寫入權的人仍可改資料；這不是防竄改稽核服務。
+資料庫使用固定版本的 Rust 函式庫 rusqlite 0.41.0 與內附 SQLite，開啟 WAL 日誌（先寫日誌再改資料，異常中斷後能回復）、FULL 同步（每次提交都等資料真正寫入磁碟）及外鍵（強制資料表關聯一致），並讀回設定確認生效。WAL 要求本機檔案系統，**目前尚未自動辨識所有網路掛載，不可放在 NAS、NFS、SMB 等網路磁碟或同步資料夾**。Windows ACL（檔案存取權限清單）、父層路徑替換及網路掛載拒絕仍是未過的企業發布門檻；本機 700 權限檢查不能替代它們。直接取得資料庫檔案寫入權的人仍可改資料；這不是防竄改稽核服務。
+
+### 任務庫升級與換回舊版
+
+任務庫目前是第 4 版。新版程式第一次執行 `run` 時，會自動把舊任務庫（第 1 到 3 版）升到第 4 版；`status` 與 `events` 只讀取，不會升級。已發布的舊版 SQL 檔不改寫，升級時依序套用。
+
+升級依這個順序做，任何一步失敗，舊資料都不變：
+
+1. 鎖住任務庫，讓別的程序不能寫入。
+2. 在同一個資料夾建立備份，過程中的檔名是 `tasks.sqlite3.v<舊版號>.partial`。備份沿用原檔的存取權限。
+3. 把備份裡的工具准許全部標成已用完，再重新打開備份核對：SQLite 的完整性檢查、版本號，以及每張表的筆數都要與原檔相同。核對通過才改名為 `tasks.sqlite3.v<舊版號>-<編號>.backup`。
+4. 在一次交易內升級：全部成功才生效，否則全部不算。
+
+備份或核對失敗時，錯誤代碼是 `database_backup_failed`，不會升級；常見原因是磁碟空間不足，因為備份約需要與原檔相同的空間。升級那一步失敗時，會刪掉這次剛建的備份，因為原檔沒有變更，留著只會每重試一次就多一份。升級到一半被強制關閉，會留下 `.partial` 檔，可能還有它的附屬檔 `.partial-journal`；下次升級時會先清掉。
+
+升級成功後，備份會留著，程式不會自動刪除。備份與任務庫一樣，可能含有使用者文件內容。
+
+要換回舊版程式時，手動做這幾步（以 Linux 為例）：
+
+```sh
+cd ~/.local/share/agent-platform
+mkdir v4-kept
+mv tasks.sqlite3 v4-kept/
+mv tasks.sqlite3-wal tasks.sqlite3-shm v4-kept/ 2>/dev/null
+cp tasks.sqlite3.v3-<編號>.backup tasks.sqlite3
+```
+
+先確定沒有任務在執行。`-wal` 與 `-shm` 是 SQLite 的附屬檔，不一定存在；存在時必須和主檔一起移走，否則舊版可能把新版的內容套到備份上。升級之後新增的任務只在第 4 版的檔案裡，舊版看不到，所以把它留在 `v4-kept`，不刪除。換回備份不會讓任何准許重新生效，因為備份裡的准許都已標成用完；否則升級後才用掉的准許，換回後又能再用一次。
+
+取捨：備份用 SQLite 的 `VACUUM INTO`（把整個資料庫重寫成一個新檔），不直接複製檔案，因為最近的寫入可能還在 `-wal` 檔裡，只複製主檔會漏掉。代價有兩個：任務庫很大時，備份會超過 500 ms，同時啟動的另一個程序會得到 `database_failed`，稍後重試即可；原檔本身已損壞時，備份也過不了核對，因此不會升級，要先由使用者處理原檔。
 
 Ctrl+C 的中斷處理使用 Rust 函式庫 ctrlc 3.5.2 的獨立執行緒，共用取消訊號使用已鎖定的 tokio-util 0.7.20。Linux 已測模型等待中取消、寫入後取消、寫入失敗後取消、開檔卡住後第二次強制結束；原接法的失敗對照（接法寫錯時會失敗的測試紀錄）已隨舊證據資料夾移除，可從 Git 歷史取回。Windows／macOS 的終端機實機尚未驗收。
 

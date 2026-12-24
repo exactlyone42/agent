@@ -17,6 +17,13 @@ pub struct Cancelled<'a> {
 }
 
 #[derive(Serialize)]
+pub struct CancelRequest<'a> {
+    pub cancel: &'a str,
+    pub state: &'a str,
+    pub task_id: &'a str,
+}
+
+#[derive(Serialize)]
 pub struct Finished<'a> {
     pub artifact: &'a ArtifactState,
     pub assistant_message: &'a str,

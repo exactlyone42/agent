@@ -1,3 +1,4 @@
+pub(crate) mod cancel_command;
 pub(crate) mod events_command;
 pub(crate) mod help_command;
 pub(crate) mod list_command;

@@ -7,6 +7,9 @@ pub fn zh_tw_notice_text(notice: &Notice<'_>) -> String {
         }
         Notice::TaskStarted(task_id) => format!("任務編號：{task_id}"),
         Notice::TaskCancelled => "已停止本機任務；已建立的成果會保留，請核對後再接續。".into(),
+        Notice::CancelUnconfirmed => {
+            "已送出停止要求，但還沒確認任務已停止；請稍後用 status 查看。".into()
+        }
         Notice::ToolNotAllowed(name) => {
             format!("工具 {name} 不在 allowed_tools，沒有執行。")
         }

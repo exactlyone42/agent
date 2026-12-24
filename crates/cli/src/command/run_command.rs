@@ -3,6 +3,7 @@ use crate::{
     output::{Cancelled, Finished, Started},
     request::Request,
     settings::{INTERRUPTED_EXIT_CODE, MODEL_REQUEST_TIMEOUT, REVIEW_NEEDED_EXIT_CODE},
+    watch_cancel::watch_cancel,
 };
 use agent_harness_openai::OpenAi;
 use agent_platform_agent::{
@@ -54,7 +55,8 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
         state: TaskState::Running.as_str(),
         task_id: &task_id,
     });
-    if announced.is_err() {
+    let watched = watch_cancel(store.clone(), task_id.clone(), cancellation.clone());
+    if announced.is_err() || watched.is_err() {
         cancellation.cancel();
     }
     Notice::TaskStarted(&task_id).show(locale);
@@ -64,6 +66,7 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
         .finish(&task_id, generation, &result)
         .map_err(Message::FinishUnconfirmed)?;
     announced?;
+    watched?;
     for name in store.denied_tools(&task_id)? {
         Notice::ToolNotAllowed(&name).show(locale);
     }

@@ -188,6 +188,27 @@ impl TaskStore {
             }
             Err(_) => TaskState::Failed,
         };
+        let artifact_created = match result {
+            Ok(_) | Err(TaskError::IncompleteArtifact | TaskError::Verification(_)) => Some(true),
+            Err(TaskError::Cancelled { artifact_created }) => Some(*artifact_created),
+            Err(
+                TaskError::InvalidTask
+                | TaskError::InvalidInput
+                | TaskError::Input(_)
+                | TaskError::MissingArtifact,
+            ) => Some(false),
+            Err(_) => None,
+        };
+        self.close_task(task_id, expected_generation, state, artifact_created)
+    }
+
+    pub(crate) fn close_task(
+        &mut self,
+        task_id: &str,
+        expected_generation: i64,
+        state: TaskState,
+        artifact_created: Option<bool>,
+    ) -> Result<(), StoreError> {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -200,17 +221,6 @@ impl TaskStore {
             TaskState::OutcomeUnknown
         } else {
             state
-        };
-        let artifact_created = match result {
-            Ok(_) | Err(TaskError::IncompleteArtifact | TaskError::Verification(_)) => Some(true),
-            Err(TaskError::Cancelled { artifact_created }) => Some(*artifact_created),
-            Err(
-                TaskError::InvalidTask
-                | TaskError::InvalidInput
-                | TaskError::Input(_)
-                | TaskError::MissingArtifact,
-            ) => Some(false),
-            Err(_) => None,
         };
         let seq: Option<i64> = transaction.query_row(
             &format!("UPDATE tasks SET recorded_state = ?1, last_seq = last_seq + 1, artifact_created = ?4,

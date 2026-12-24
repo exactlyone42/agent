@@ -351,11 +351,11 @@
         class="box"
         style="left: 702px; top: 174px; width: 280px; height: 160px"
       >
-        <i>«六個指令，加上說明»</i><b>命令函式</b>
+        <i>«七個指令，加上說明»</i><b>命令函式</b>
         <div>
-          <p>run、status、events、list、result、version</p>
+          <p>run、status、events、list、result、cancel、version</p>
           <p>run_command 呼叫 run_file_task</p>
-          <p>open_store 開任務庫</p>
+          <p>watch_cancel：定時查停止要求</p>
         </div>
       </div>
       <div
@@ -413,7 +413,9 @@
           <p>TaskRecord、TaskSummary、TaskResult、TaskEvent</p>
         </div>
         <div>
-          <p>start_spec、lock_task、finish、status、events、list、result</p>
+          <p>
+            start_spec、finish、status、events、list、result、request_cancel
+          </p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
           <p>TaskApprovals 實作 ApprovalStore</p>
           <p>task_gate：組出 TaskGate（套任務庫）</p>

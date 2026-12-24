@@ -5,6 +5,7 @@ pub enum Notice<'a> {
     TaskInterrupted,
     TaskStarted(&'a str),
     TaskCancelled,
+    CancelUnconfirmed,
     ToolNotAllowed(&'a str),
 }
 

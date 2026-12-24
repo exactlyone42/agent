@@ -3,11 +3,13 @@ use crate::{
     execute_task::{Execution, cancel_on_interrupt, connect, execute_task},
     request::Request,
 };
+use agent_platform_agent::store::TaskSpec;
 
 pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, Message> {
     let mut store = open_store(StoreAccess::Write)?;
     let interrupted = store.take_over(task_id)?;
-    let request = Request::from_spec(&interrupted.spec)?;
+    let spec = interrupted.spec.clone();
+    let request = unchanged_request(&spec)?;
     let generation = interrupted.generation;
     let progress = interrupted
         .into_progress()
@@ -15,12 +17,27 @@ pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, M
     let model = connect(&request)?;
     let cancellation = cancel_on_interrupt()?;
     let generation = store.begin_again(task_id, generation)?;
+    if store.cancel_requested(task_id)? {
+        cancellation.cancel();
+    }
     let execution = Execution {
         store,
         task_id: task_id.into(),
         generation,
-        task: request.task,
+        task: spec.task,
         progress,
     };
     execute_task(locale, model, cancellation, execution).await
+}
+
+fn unchanged_request(spec: &TaskSpec) -> Result<Request, Message> {
+    let changed = || Message::TaskFilesChanged(spec.task_file.clone());
+    let request = Request::load(&spec.task_file).map_err(|error| match error {
+        Message::EndpointRejected => error,
+        _ => changed(),
+    })?;
+    if request.spec(&spec.workspace, &spec.task_file) != *spec {
+        return Err(changed());
+    }
+    Ok(request)
 }

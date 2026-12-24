@@ -13,9 +13,11 @@ use crate::task::{FileTask, ReadArgs, WriteArgs};
 use agent_harness::{Outcome, ToolResult};
 use serde_json::{Map, Value};
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TaskSpec {
+    #[serde(default)]
+    pub task_file: PathBuf,
     pub workspace: PathBuf,
     pub endpoint: String,
     pub model: String,

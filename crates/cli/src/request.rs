@@ -38,18 +38,18 @@ impl Request {
         Ok(request)
     }
 
-    pub fn from_spec(spec: &TaskSpec) -> Result<Self, Message> {
-        let request = Self {
-            endpoint: spec
-                .endpoint
-                .parse()
-                .map_err(|_| Message::EndpointRejected)?,
-            model: spec.model.clone(),
-            model_parameters: spec.model_parameters.clone(),
-            task: spec.task.clone(),
-        };
-        request.check_endpoint()?;
-        Ok(request)
+    pub fn spec(&self, workspace: &Path, task_file: &Path) -> TaskSpec {
+        let mut task = self.task.clone();
+        task.input = workspace.join(task.input);
+        task.output = workspace.join(task.output);
+        TaskSpec {
+            task_file: workspace.join(task_file),
+            workspace: workspace.into(),
+            endpoint: self.endpoint.to_string(),
+            model: self.model.clone(),
+            model_parameters: self.model_parameters.clone(),
+            task,
+        }
     }
 
     fn check_endpoint(&self) -> Result<(), Message> {

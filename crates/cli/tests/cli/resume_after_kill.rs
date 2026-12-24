@@ -7,11 +7,22 @@ use crate::open_database::open_database;
 use crate::sync_pipes::SyncPipes;
 
 const SAVED_REPLIES: &str = "SELECT count(*) FROM task_messages WHERE json_extract(message_json, '$.assistant') IS NOT NULL";
+const CANCEL_REQUEST: &str = "INSERT INTO task_requests(task_id,kind) VALUES(?1,'cancel')";
 
 fn reply_is_saved(case: &Case) -> bool {
     open_database(&case.database())
         .query_row(SAVED_REPLIES, [], |row| row.get::<_, i64>(0))
         .is_ok_and(|count| count > 0)
+}
+
+fn check_refused(crash: &CrashTask, task_id: &str) {
+    let refused = crash.case.run(&["resume", task_id]);
+    assert_eq!(refused.code(), Some(1), "{}", refused.stdout);
+    assert_eq!(refused.error_code(), "task_files_changed");
+    assert!(refused.stderr.contains("task.json"), "{}", refused.stderr);
+    assert!(!crash.output.exists(), "the refused task wrote its output");
+    let status = crash.case.run(&["status", task_id]).json();
+    assert_eq!(status["state"], "interrupted");
 }
 
 fn kill_during_request(held_request: usize) -> (CrashTask, String) {
@@ -29,8 +40,7 @@ fn before_the_reply_is_saved_the_model_is_asked_again() {
     crash.check_resumed(&task_id, 3);
 }
 
-#[test]
-fn after_the_reply_is_saved_its_tool_runs_without_asking_again() {
+fn kill_after_the_reply_is_saved() -> (CrashTask, String) {
     let crash = CrashTask::holding(0);
     let mut command = crash.command();
     let log = crash.case.database().with_extension("sqlite3-wal");
@@ -49,6 +59,43 @@ fn after_the_reply_is_saved_its_tool_runs_without_asking_again() {
         "the tool ran before the reply was saved"
     );
     assert_eq!(count_events(&crash.case, &task_id, "tool_dispatched"), 0);
+    (crash, task_id)
+}
+
+#[test]
+fn after_the_reply_is_saved_its_tool_runs_without_asking_again() {
+    let (crash, task_id) = kill_after_the_reply_is_saved();
+    crash.check_resumed(&task_id, 2);
+}
+
+#[test]
+fn a_stored_cancel_request_stops_the_resume_before_the_saved_tool_runs() {
+    let (crash, task_id) = kill_after_the_reply_is_saved();
+    open_database(&crash.case.database())
+        .execute(CANCEL_REQUEST, [&task_id])
+        .expect("cancel request");
+    let outcome = crash.case.run(&["resume", &task_id]);
+    assert_eq!(outcome.code(), Some(130), "{}", outcome.stderr);
+    assert_eq!(outcome.json()["state"], "cancelled");
+    assert!(
+        !crash.output.exists(),
+        "the cancelled task wrote its output"
+    );
+    assert_eq!(count_events(&crash.case, &task_id, "tool_dispatched"), 0);
+}
+
+#[test]
+fn a_permission_taken_out_of_the_task_file_stops_the_resume() {
+    let (crash, task_id) = kill_after_the_reply_is_saved();
+    let task_file = crash.case.root().join("task.json");
+    let original = std::fs::read_to_string(&task_file).expect("task file");
+    let revoked = original.replace("\"write_output\"", "");
+    assert_ne!(revoked, original);
+    std::fs::remove_file(&task_file).expect("removed task file");
+    check_refused(&crash, &task_id);
+    std::fs::write(&task_file, revoked).expect("changed task file");
+    check_refused(&crash, &task_id);
+    std::fs::write(&task_file, original).expect("restored task file");
     crash.check_resumed(&task_id, 2);
 }
 

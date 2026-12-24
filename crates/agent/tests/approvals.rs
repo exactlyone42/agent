@@ -9,6 +9,7 @@ use std::path::PathBuf;
 fn spec(tools: &[&str]) -> TaskSpec {
     let workspace = std::env::temp_dir();
     TaskSpec {
+        task_file: workspace.join("task.json"),
         task: FileTask {
             prompt: "work".into(),
             input: workspace.join("input"),

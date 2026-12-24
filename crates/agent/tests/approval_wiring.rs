@@ -28,6 +28,7 @@ fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::E
     let mut store = TaskStore::open(&path)?;
     let workspace = std::env::temp_dir();
     let (id, _) = store.start_spec(&TaskSpec {
+        task_file: workspace.join("task.json"),
         task: FileTask {
             prompt: "work".into(),
             input: workspace.join("input"),

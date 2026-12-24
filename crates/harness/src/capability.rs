@@ -17,11 +17,6 @@ pub enum Event {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StopReason {
-    LimitReached,
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     CallModel,
@@ -33,7 +28,7 @@ pub enum Intent {
     AskModel,
     CallTool(ToolCall),
     Answer(String),
-    Stop(StopReason),
+    Stop,
     Note(String),
 }
 
@@ -42,7 +37,7 @@ impl Intent {
         match self {
             Self::AskModel => Some(Effect::CallModel),
             Self::CallTool(call) => Some(Effect::RunTool(call.clone())),
-            Self::Answer(_) | Self::Stop(_) | Self::Note(_) => None,
+            Self::Answer(_) | Self::Stop | Self::Note(_) => None,
         }
     }
 }

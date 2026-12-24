@@ -12,8 +12,8 @@ pub(crate) use crate::{
     task_settings::{FILE_LIMIT, READ_INPUT_TOOL, WRITE_OUTPUT_TOOL},
 };
 pub(crate) use agent_harness::{
-    CancellationToken, Event, Hook, Model, MortalAgent, RunError, RunOutput, StopReason, Tool,
-    ToolCall, ToolError, ToolSpec,
+    CancellationToken, Event, Hook, Model, MortalAgent, RunError, RunOutput, Tool, ToolCall,
+    ToolError, ToolSpec,
 };
 pub(crate) use agent_harness_approval::Fault;
 pub(crate) use rusqlite::{

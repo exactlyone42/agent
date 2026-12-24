@@ -1,4 +1,4 @@
-use agent_harness::{Intent, StopReason, ToolCall};
+use agent_harness::{Intent, ToolCall};
 use agent_platform_agent::arbitration::Arbitration;
 use serde_json::json;
 
@@ -27,9 +27,9 @@ fn stop_outranks_ask_and_answer_but_not_tools() {
         Intent::AskModel,
         Intent::Answer("答".into()),
         Intent::CallTool(call("a")),
-        Intent::Stop(StopReason::LimitReached),
+        Intent::Stop,
     ]);
-    assert_eq!(decision.stop, Some(StopReason::LimitReached));
+    assert!(decision.stop);
     assert!(!decision.ask);
     assert_eq!(decision.answer, None);
     assert_eq!(decision.calls, vec![call("a")]);

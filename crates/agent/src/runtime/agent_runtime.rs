@@ -8,6 +8,7 @@ pub struct AgentRuntime<M, H = ()> {
     hook: H,
     tools: Vec<Box<dyn Tool>>,
     capabilities: Vec<Box<dyn Capability>>,
+    time_limit: Duration,
 }
 
 impl<M: Model> AgentRuntime<M> {
@@ -18,6 +19,7 @@ impl<M: Model> AgentRuntime<M> {
             hook: (),
             tools: Vec::new(),
             capabilities: Vec::new(),
+            time_limit: Duration::MAX,
         }
     }
 }
@@ -30,7 +32,13 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
             hook,
             tools: self.tools,
             capabilities: self.capabilities,
+            time_limit: self.time_limit,
         }
+    }
+
+    pub fn time_limit(mut self, time_limit: Duration) -> Self {
+        self.time_limit = time_limit;
+        self
     }
 
     pub fn tool(mut self, tool: impl Tool + 'static) -> Self {
@@ -43,17 +51,31 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         self
     }
 
-    pub async fn run(
-        &mut self,
-        prompt: &str,
-        cancel: &CancellationToken,
-    ) -> Result<RunOutput, RunError> {
-        let specs: Vec<ToolSpec> = self.tools.iter().map(|tool| tool.spec()).collect();
+    pub async fn run(&mut self, prompt: &str, cancel: &CancellationToken) -> RunOutput {
         let mut state = RunState::new(prompt);
-        while let Some(event) = state.queue.pop_front() {
-            self.handle(&event, &mut state, &specs, cancel).await?;
+        let ended = tokio::select! {
+            biased;
+            () = cancel.cancelled() => Err(RunError::Cancelled),
+            ended = tokio::time::timeout(self.time_limit, self.drive(&mut state, cancel)) => {
+                ended.unwrap_or(Err(RunError::TimedOut))
+            }
+        };
+        if cancel.is_cancelled() {
+            return state.finish(Err(RunError::Cancelled));
         }
-        state.finish()
+        state.finish(ended)
+    }
+
+    async fn drive(
+        &mut self,
+        state: &mut RunState,
+        cancel: &CancellationToken,
+    ) -> Result<(), RunError> {
+        let specs: Vec<ToolSpec> = self.tools.iter().map(|tool| tool.spec()).collect();
+        while let Some(event) = state.queue.pop_front() {
+            self.handle(&event, state, &specs, cancel).await?;
+        }
+        Ok(())
     }
 
     async fn handle(
@@ -111,49 +133,48 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
             return Ok(());
         }
         let turn = state.turn.saturating_sub(1);
-        let (content, is_error) = self.execute(turn, call, cancel).await?;
-        state.record_report(&call.id, content, is_error);
-        Ok(())
-    }
-
-    async fn execute(
-        &self,
-        turn: usize,
-        call: &ToolCall,
-        cancel: &CancellationToken,
-    ) -> Result<(String, bool), RunError> {
-        let Some(tool) = self.tools.iter().find(|tool| tool.spec().name == call.name) else {
-            return Ok((format!("there is no tool named {}", call.name), true));
+        let tool = match self.authorize(turn, call).await? {
+            Ok(tool) => tool,
+            Err(why) => {
+                state.record_report(&call.id, why, true);
+                return Ok(());
+            }
         };
-        if let Some(why) = self
-            .capabilities
-            .iter()
-            .find_map(|capability| capability.forbids(call))
-        {
-            return Ok((why, true));
-        }
-        match self.hook.on_dispatch(Dispatch { turn, call }).await {
-            DispatchAction::Stop(why) => return Err(RunError::Stopped(why)),
-            DispatchAction::Skip(why) => return Ok((why, true)),
-            DispatchAction::Proceed => {}
-        }
         if cancel.is_cancelled() {
             return Err(RunError::Cancelled);
         }
-        let outcome = tool.call(call.args.clone()).await;
-        let result = if outcome.is_ok() {
-            ToolResult::Succeeded
-        } else {
-            ToolResult::Failed
+        state.start_call(&call.id);
+        let (content, result) = match tool.call(call.args.clone()).await {
+            Ok(content) => (content, ToolResult::Succeeded),
+            Err(error) => (error.to_string(), ToolResult::Failed),
         };
-        if let OutcomeAction::Stop(why) = self.hook.on_outcome(Outcome { turn, call, result }).await
-        {
-            return Err(RunError::Stopped(why));
+        state.record_report(&call.id, content, result == ToolResult::Failed);
+        match self.hook.on_outcome(Outcome { turn, call, result }).await {
+            OutcomeAction::Stop(why) => Err(RunError::Stopped(why)),
+            OutcomeAction::Proceed => Ok(()),
         }
-        Ok(match outcome {
-            Ok(content) => (content, false),
-            Err(error) => (error.to_string(), true),
-        })
+    }
+
+    async fn authorize(
+        &self,
+        turn: usize,
+        call: &ToolCall,
+    ) -> Result<Result<&dyn Tool, String>, RunError> {
+        let Some(tool) = self.tools.iter().find(|tool| tool.spec().name == call.name) else {
+            return Ok(Err(format!("there is no tool named {}", call.name)));
+        };
+        let forbidden = self
+            .capabilities
+            .iter()
+            .find_map(|capability| capability.forbids(call));
+        if let Some(why) = forbidden {
+            return Ok(Err(why));
+        }
+        match self.hook.on_dispatch(Dispatch { turn, call }).await {
+            DispatchAction::Stop(why) => Err(RunError::Stopped(why)),
+            DispatchAction::Skip(why) => Ok(Err(why)),
+            DispatchAction::Proceed => Ok(Ok(tool.as_ref())),
+        }
     }
 
     async fn ask_if_ready(

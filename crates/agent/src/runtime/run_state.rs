@@ -3,13 +3,18 @@ use crate::runtime::pending_tools::PendingTools;
 use agent_harness::{CapabilityContext, Message, Work};
 use std::collections::VecDeque;
 
+const NOT_RUN: &str = "the tool was not run because the run stopped";
+const RESULT_UNKNOWN: &str = "the tool was started, but the run stopped before its result arrived";
+
 pub struct RunState {
     pub work: Work,
     pub pending: PendingTools,
     pub queue: VecDeque<Event>,
     pub turn: usize,
     answer: Option<String>,
-    stop: Option<StopReason>,
+    stop: bool,
+    open_calls: Vec<String>,
+    started: Option<String>,
     ask_pending: bool,
     notes: Vec<String>,
 }
@@ -22,7 +27,9 @@ impl RunState {
             queue: VecDeque::from([Event::TaskReceived(prompt.to_owned())]),
             turn: 0,
             answer: None,
-            stop: None,
+            stop: false,
+            open_calls: Vec::new(),
+            started: None,
             ask_pending: false,
             notes: Vec::new(),
         }
@@ -43,7 +50,7 @@ impl RunState {
     }
 
     pub fn adopt(&mut self, arbitration: &Arbitration) {
-        self.stop = self.stop.or(arbitration.stop);
+        self.stop |= arbitration.stop;
         self.ask_pending |= arbitration.ask;
         self.notes.extend(arbitration.notes.iter().cloned());
         if self.answer.is_none() {
@@ -59,19 +66,17 @@ impl RunState {
     }
 
     pub fn refuse_duplicate(&mut self, call: &ToolCall) {
-        self.work.push(Message::Tool {
-            call_id: call.id.clone(),
-            content: format!("the call id {} is already in use", call.id),
-            is_error: true,
-        });
+        let content = format!("the call id {} is already in use", call.id);
+        self.answer_call(&call.id, content, true);
+    }
+
+    pub fn start_call(&mut self, call_id: &str) {
+        self.started = Some(call_id.to_owned());
     }
 
     pub fn record_report(&mut self, call_id: &str, content: String, is_error: bool) {
-        self.work.push(Message::Tool {
-            call_id: call_id.to_owned(),
-            content: content.clone(),
-            is_error,
-        });
+        self.started = None;
+        self.answer_call(call_id, content.clone(), is_error);
         self.queue.push_back(Event::ToolReported {
             call_id: call_id.to_owned(),
             content,
@@ -80,7 +85,7 @@ impl RunState {
     }
 
     pub fn ready_to_ask(&self) -> bool {
-        self.ask_pending && self.pending.is_empty() && self.stop.is_none()
+        self.ask_pending && self.pending.is_empty() && !self.stop
     }
 
     pub fn start_model_call(&mut self) {
@@ -93,18 +98,51 @@ impl RunState {
 
     pub fn record_reply(&mut self, reply: Message) {
         self.turn += 1;
+        if let Message::Assistant { calls, .. } = &reply {
+            self.open_calls
+                .extend(calls.iter().map(|call| call.id.clone()));
+        }
         self.work.push(reply.clone());
         self.queue.push_back(Event::ModelReplied(reply));
     }
 
-    pub fn finish(self) -> Result<RunOutput, RunError> {
-        if let Some(StopReason::LimitReached) = self.stop {
+    pub fn finish(mut self, ended: Result<(), RunError>) -> RunOutput {
+        self.close_open_calls();
+        RunOutput {
+            messages: self.work.messages().to_vec(),
+            result: ended.and_then(|()| self.conclude()),
+        }
+    }
+
+    fn conclude(self) -> Result<String, RunError> {
+        if self.stop {
             return Err(RunError::TurnLimit);
         }
-        let text = self.answer.ok_or(RunError::Stalled)?;
-        Ok(RunOutput {
-            messages: self.work.messages().to_vec(),
-            text,
-        })
+        self.answer.ok_or(RunError::Stalled)
+    }
+
+    fn close_open_calls(&mut self) {
+        for call_id in std::mem::take(&mut self.open_calls) {
+            let content = self.unfinished_note(&call_id);
+            self.answer_call(&call_id, content.to_owned(), true);
+        }
+    }
+
+    fn unfinished_note(&mut self, call_id: &str) -> &'static str {
+        if self.started.take_if(|id| id == call_id).is_some() {
+            return RESULT_UNKNOWN;
+        }
+        NOT_RUN
+    }
+
+    fn answer_call(&mut self, call_id: &str, content: String, is_error: bool) {
+        if let Some(position) = self.open_calls.iter().position(|id| id == call_id) {
+            self.open_calls.remove(position);
+        }
+        self.work.push(Message::Tool {
+            call_id: call_id.to_owned(),
+            content,
+            is_error,
+        });
     }
 }

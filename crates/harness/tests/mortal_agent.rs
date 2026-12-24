@@ -1,7 +1,7 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Capability, CapabilityBinding, CapabilityContext,
-    Effect, Event, Goal, Intent, Message, Model, ModelError, MortalAgent, RunError, StopReason,
-    ToolCall, ToolSpec, Work,
+    Effect, Event, Goal, Intent, Message, Model, ModelError, MortalAgent, RunError, ToolCall,
+    ToolSpec, Work,
 };
 use serde_json::json;
 use std::sync::{
@@ -100,7 +100,7 @@ fn only_intents_that_touch_the_world_map_to_an_effect() {
         Some(Effect::RunTool(call))
     );
     assert_eq!(Intent::Answer("完成".into()).effect(), None);
-    assert_eq!(Intent::Stop(StopReason::LimitReached).effect(), None);
+    assert_eq!(Intent::Stop.effect(), None);
 }
 
 struct Echo;

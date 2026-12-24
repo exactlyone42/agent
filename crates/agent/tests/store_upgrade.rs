@@ -288,11 +288,11 @@ fn an_upgrade_finished_by_another_program_is_not_repeated() -> TestResult {
     let other = Connection::open(old.path())?;
     other.pragma_update(None, "foreign_keys", false)?;
     other.execute_batch("BEGIN IMMEDIATE")?;
-    let path = old.path();
-    let waiting = spawn(move || TaskStore::open(&path).map(drop));
-    sleep(Duration::from_millis(200));
     other.execute_batch(LATEST_SCHEMA)?;
     other.pragma_update(None, "user_version", LATEST_VERSION)?;
+    let path = old.path();
+    let waiting = spawn(move || TaskStore::open(&path).map(drop));
+    sleep(Duration::from_millis(100));
     other.execute_batch("COMMIT")?;
     waiting.join().expect("waiting program")?;
     drop(other);

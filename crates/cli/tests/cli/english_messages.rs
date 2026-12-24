@@ -39,6 +39,13 @@ fn a_missing_source_is_explained_in_english() {
     command.env(LANGUAGE_ENV, ENGLISH);
     let result = case.execute(command);
     assert_eq!(result.code(), Some(1));
+    let started = result.started();
+    let task_id = started["task_id"].as_str().unwrap();
+    assert!(
+        result.stderr.contains(&format!("Task ID: {task_id}\n")),
+        "{}",
+        result.stderr
+    );
     assert!(
         result
             .stderr

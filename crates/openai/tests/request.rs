@@ -12,6 +12,10 @@ use url::Url;
 const REPLY: &str = r#"{"choices":[{"message":{"content":"ok"}}]}"#;
 
 async fn serve() -> (Url, JoinHandle<String>) {
+    serve_reply(REPLY).await
+}
+
+async fn serve_reply(reply: &'static str) -> (Url, JoinHandle<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = Url::parse(&format!("http://{}/v1", listener.local_addr().unwrap())).unwrap();
     let handle = tokio::spawn(async move {
@@ -39,8 +43,8 @@ async fn serve() -> (Url, JoinHandle<String>) {
             }
         }
         let response = format!(
-            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{REPLY}",
-            REPLY.len()
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+            reply.len()
         );
         stream.write_all(response.as_bytes()).await.unwrap();
         String::from_utf8(raw).unwrap()
@@ -105,4 +109,31 @@ async fn bearer_header_is_sent_only_with_a_key() {
         .unwrap();
     let without_key = handle.await.unwrap().to_ascii_lowercase();
     assert!(!without_key.contains("authorization"));
+}
+
+const BROKEN_ARGUMENTS_REPLY: &str = r#"{"choices":[{"message":{"content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"read","arguments":"{broken"}}]}}]}"#;
+
+#[tokio::test]
+async fn broken_tool_arguments_become_a_call_the_tool_can_refuse() {
+    let (url, handle) = serve_reply(BROKEN_ARGUMENTS_REPLY).await;
+    let model = OpenAi::new(&url, "m", "", Duration::from_secs(5)).unwrap();
+    let reply = model
+        .complete(&[Message::User("go".into())], &[])
+        .await
+        .unwrap();
+    handle.await.unwrap();
+    assert_eq!(reply, Message::call("c1", "read", json!("{broken")));
+}
+
+#[tokio::test]
+async fn refused_arguments_are_sent_back_as_an_empty_object() {
+    let (url, handle) = serve().await;
+    let model = OpenAi::new(&url, "m", "", Duration::from_secs(5)).unwrap();
+    let history = [Message::call("c1", "read", json!("{broken"))];
+    model.complete(&history, &[]).await.unwrap();
+    let body = body_of(&handle.await.unwrap());
+    assert_eq!(
+        body["messages"][0]["tool_calls"][0]["function"]["arguments"],
+        json!("{}")
+    );
 }

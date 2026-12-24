@@ -158,7 +158,7 @@ impl FileTaskRun {
         let read = |path: &PathBuf| std::fs::read_to_string(path).unwrap();
         match self.name {
             "correct" | "review" | "read_limit" | "write_limit" | "source_grew"
-            | "duplicate_write" | "reused_call_id" => {
+            | "duplicate_write" | "reused_call_id" | "broken_arguments" => {
                 let report: Value = serde_json::from_str(&outcome.stdout).unwrap();
                 let artifact = if self.exit_code == 0 {
                     "verified"
@@ -169,6 +169,9 @@ impl FileTaskRun {
                 assert_eq!(read(&self.artifact), self.output_content);
                 if self.name == "duplicate_write" {
                     self.check_duplicate_write(requests);
+                }
+                if self.name == "broken_arguments" {
+                    check_broken_arguments(requests);
                 }
             }
             "wrong" => assert_eq!(read(&self.artifact), "incorrect content"),
@@ -244,6 +247,17 @@ fn tool_messages(request: &Value) -> Vec<&Value> {
         .iter()
         .filter(|message| message["role"] == "tool")
         .collect()
+}
+
+fn check_broken_arguments(requests: &[Value]) {
+    assert_eq!(requests.len(), 4);
+    let last = tool_messages(&requests[2]).pop().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert_eq!(last, "the tool name or arguments are not allowed");
+    let messages = requests[2]["messages"].as_array().unwrap();
+    let call = &messages[messages.len() - 2]["tool_calls"][0];
+    assert_eq!(call["function"]["arguments"], "{}");
 }
 
 fn check_definitions(request: &Value) {

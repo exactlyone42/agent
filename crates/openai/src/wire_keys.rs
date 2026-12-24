@@ -20,3 +20,4 @@ pub(crate) const PARAMETERS: &str = "parameters";
 pub(crate) const MODEL: &str = "model";
 pub(crate) const MESSAGES: &str = "messages";
 pub(crate) const TOOLS: &str = "tools";
+pub(crate) const EMPTY_ARGUMENTS: &str = "{}";

@@ -26,7 +26,11 @@ pub fn file_task_handler(
                 } else {
                     format!("call_{index}")
                 };
-                completion(tool_call_message(&id, tool, &arguments), "tool_calls")
+                let mut message = tool_call_message(&id, tool, &arguments);
+                if name == "broken_arguments" && index == 2 {
+                    message["tool_calls"][0]["function"]["arguments"] = "{broken".into();
+                }
+                completion(message, "tool_calls")
             }
             None => completion(text_message("done"), "stop"),
         };

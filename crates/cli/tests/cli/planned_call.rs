@@ -50,6 +50,7 @@ pub fn planned_call(
             }
             Some(("write_output", arguments))
         }
+        3 if name == "broken_arguments" => Some(("write_output", json!({"content": output}))),
         3 if name == "duplicate_write" => Some((
             "write_output",
             json!({"content": "unexpected second write"}),

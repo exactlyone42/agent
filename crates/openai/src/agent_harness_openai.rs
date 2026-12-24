@@ -4,12 +4,12 @@ mod wire_keys;
 use agent_harness::{Message, Model, ModelError, ToolCall, ToolSpec};
 use model_failures::{
     CLIENT_UNAVAILABLE, REPLY_NOT_JSON, REPLY_SHAPE, SERVICE_STATUS, SERVICE_UNREACHABLE,
-    TOOL_ARGUMENTS_NOT_JSON,
 };
 use wire_keys::{
     ARGUMENTS, CALL_ARGUMENTS_POINTER, CALL_NAME_POINTER, CHAT_COMPLETIONS_PATH, CONTENT,
-    DESCRIPTION, FIRST_CHOICE_MESSAGE, FUNCTION, ID, MESSAGES, MODEL, NAME, PARAMETERS, ROLE,
-    ROLE_ASSISTANT, ROLE_TOOL, ROLE_USER, TOOL_CALL_ID, TOOL_CALLS, TOOLS, TYPE, TYPE_FUNCTION,
+    DESCRIPTION, EMPTY_ARGUMENTS, FIRST_CHOICE_MESSAGE, FUNCTION, ID, MESSAGES, MODEL, NAME,
+    PARAMETERS, ROLE, ROLE_ASSISTANT, ROLE_TOOL, ROLE_USER, TOOL_CALL_ID, TOOL_CALLS, TOOLS, TYPE,
+    TYPE_FUNCTION,
 };
 
 use serde_json::{Value, json};
@@ -58,16 +58,7 @@ fn wire_message(message: &Message) -> Value {
             json!({ROLE: ROLE_ASSISTANT, CONTENT: text})
         }
         Message::Assistant { text, calls } => {
-            let calls: Vec<Value> = calls
-                .iter()
-                .map(|call| {
-                    json!({
-                        ID: call.id,
-                        TYPE: TYPE_FUNCTION,
-                        FUNCTION: {NAME: call.name, ARGUMENTS: call.args.to_string()},
-                    })
-                })
-                .collect();
+            let calls: Vec<Value> = calls.iter().map(wire_call).collect();
             let content = if text.is_empty() {
                 Value::Null
             } else {
@@ -81,6 +72,19 @@ fn wire_message(message: &Message) -> Value {
             json!({ROLE: ROLE_TOOL, TOOL_CALL_ID: call_id, CONTENT: content})
         }
     }
+}
+
+fn wire_call(call: &ToolCall) -> Value {
+    let arguments = if call.args.is_object() {
+        call.args.to_string()
+    } else {
+        EMPTY_ARGUMENTS.to_owned()
+    };
+    json!({
+        ID: call.id,
+        TYPE: TYPE_FUNCTION,
+        FUNCTION: {NAME: call.name, ARGUMENTS: arguments},
+    })
 }
 
 fn wire_tool(spec: &ToolSpec) -> Value {
@@ -118,8 +122,8 @@ fn read_reply(body: &Value) -> Result<Message, ModelError> {
             .pointer(CALL_ARGUMENTS_POINTER)
             .and_then(Value::as_str)
             .ok_or_else(bad)?;
-        let args = serde_json::from_str(arguments)
-            .map_err(|_| ModelError(TOOL_ARGUMENTS_NOT_JSON.into()))?;
+        let args =
+            serde_json::from_str(arguments).unwrap_or_else(|_| Value::String(arguments.to_owned()));
         calls.push(ToolCall {
             id: id.to_owned(),
             name: name.to_owned(),

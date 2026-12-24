@@ -420,10 +420,12 @@ fn run_shell(root: &Path, script: &str, seconds: u64) -> Result<(), XtaskError> 
     agent_platform_xtask::run_tool(&agent_platform_xtask::ToolCall {
         program: "sh",
         arguments: vec!["-c".into(), script.into()],
+        environment: &[],
         input: "hello",
         directory: root,
         output: &root.join("out"),
         errors: &root.join("err"),
+        interrupt_after: None,
         timeout: std::time::Duration::from_secs(seconds),
     })
 }

@@ -1,5 +1,14 @@
 pub(crate) use crate::{
+    drift::{
+        run_tool::{ToolEnd, finish_tool},
+        tool_call::ToolCall,
+    },
     error::XtaskError,
+    eval::{
+        eval_case::{CaseKind, EvalCase, Repair},
+        trial::{AgentReply, Ending, Pace, Trial},
+        trial_result::{TrialOutcome, TrialResult},
+    },
     evidence::{
         evidence_files::{COVERAGE_REPORT, MUTATION_OUTPUT_DIRECTORY},
         record_keys::STARTED_KEY,
@@ -22,11 +31,13 @@ pub(crate) use crate::{
     },
     text::text,
 };
+pub(crate) use serde::Serialize;
 pub(crate) use serde_json::json;
 pub(crate) use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, OpenOptions},
     io::{ErrorKind, Write},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, ExitStatus},
+    time::Duration,
 };

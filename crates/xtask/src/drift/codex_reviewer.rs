@@ -39,10 +39,12 @@ pub fn codex_reviewer<'a>(root: &'a Path, logs: &'a Path) -> Box<ReviewCall<'a>>
         run_tool(&ToolCall {
             program: CODEX,
             arguments: arguments(&schema, &last, root),
+            environment: &[],
             input: prompt,
             directory: root,
             output: &output,
             errors: &errors,
+            interrupt_after: None,
             timeout: TOOL_TIMEOUT,
         })?;
         Ok(serde_json::from_slice(&fs::read(&last)?)?)

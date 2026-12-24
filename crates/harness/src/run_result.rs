@@ -38,7 +38,7 @@ pub enum RunError {
     Cancelled,
     #[error("the run passed its time limit")]
     TimedOut,
-    #[error("the turn limit was exceeded")]
+    #[error("the turn limit or the reminder limit was reached")]
     TurnLimit,
     #[error("the model failed: {0}")]
     Model(#[source] ModelError),

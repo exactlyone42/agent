@@ -19,7 +19,7 @@ fn links_and_special_files_are_neither_followed_nor_listed() {
     make_fifo(&task.folder.join("pipe"));
     task.write("bad\nname", "");
     let run = task.run(vec![
-        ("list_files", json!({})),
+        ("list_files", json!({"path": "."})),
         read("file-link"),
         read("folder-link/a.txt"),
         read("inner-link/a.txt"),

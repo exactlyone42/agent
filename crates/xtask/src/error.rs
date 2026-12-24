@@ -22,6 +22,10 @@ pub enum XtaskError {
     PlanSource(&'static str),
     #[error("the review tool failed: {0}")]
     ReviewTool(String),
+    #[error(
+        "usage: cargo xtask eval own <program> <endpoint> <model> | codex <program> <model> | prepare <case> <folder> | check <case> <folder>"
+    )]
+    EvalUsage,
     #[error("another drift review is already running; remove {0} only if no run is active")]
     DriftAlreadyRunning(String),
 }

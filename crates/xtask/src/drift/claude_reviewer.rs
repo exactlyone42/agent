@@ -57,10 +57,12 @@ pub fn claude_reviewer<'a>(root: &'a Path, logs: &'a Path) -> Box<ReviewCall<'a>
         run_tool(&ToolCall {
             program: CLAUDE,
             arguments: arguments(),
+            environment: &[],
             input: prompt,
             directory: root,
             output: &output,
             errors: &errors,
+            interrupt_after: None,
             timeout: TOOL_TIMEOUT,
         })?;
         structured(&serde_json::from_slice(&fs::read(&output)?)?)

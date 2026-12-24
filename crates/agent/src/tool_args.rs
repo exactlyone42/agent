@@ -17,7 +17,6 @@ pub(crate) struct WriteArgs {
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ListArgs {
-    #[serde(default)]
     pub(crate) path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) offset: Option<usize>,

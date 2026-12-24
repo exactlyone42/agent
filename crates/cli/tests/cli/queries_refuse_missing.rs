@@ -3,7 +3,7 @@ use crate::run_each::run_each;
 
 #[test]
 fn queries_refuse_missing_database_and_invalid_arguments() {
-    let commands: [(&[&str], &str); 7] = [
+    let commands: [(&[&str], &str); 14] = [
         (&["status", "missing"], "state_dir_missing"),
         (&["events", "missing"], "state_dir_missing"),
         (&["events", "missing", "x"], "invalid_event_position"),
@@ -14,6 +14,16 @@ fn queries_refuse_missing_database_and_invalid_arguments() {
         (&["status"], "invalid_arguments"),
         (&["events", "id", "0", "extra"], "invalid_arguments"),
         (&["version", "extra"], "invalid_arguments"),
+        (&["list"], "state_dir_missing"),
+        (&["list", "id", "extra"], "invalid_arguments"),
+        (&["result", "missing"], "state_dir_missing"),
+        (&["result"], "invalid_arguments"),
+        (&["events", "missing", "--follow"], "state_dir_missing"),
+        (
+            &["events", "missing", "x", "--follow"],
+            "invalid_event_position",
+        ),
+        (&["events", "id", "--follow", "0"], "invalid_arguments"),
     ];
     run_each(commands, |(command, code)| {
         let case = Case::new();

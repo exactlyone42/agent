@@ -17,6 +17,7 @@ const TASK_ENV: &str = "AGENT_TEST_LOCK_TASK";
 const HELD: &str = "the task is held";
 const BUSY: &str = "the task is busy";
 const CONTENDERS: usize = 8;
+const ENDING_TASKS: usize = 40;
 
 fn database(directory: &TempDir) -> PathBuf {
     directory.path().join("tasks.sqlite3")
@@ -131,6 +132,37 @@ fn a_new_task_is_held_until_its_store_closes() -> TestResult {
     assert_eq!(record.recorded_state, "running");
     other.lock_task(&second)?;
     assert_eq!(state_of(&path, &second)?, "running");
+    Ok(())
+}
+
+#[test]
+fn a_task_that_ends_during_a_listing_is_not_interrupted() -> TestResult {
+    let directory = tempfile::tempdir()?;
+    let path = database(&directory);
+    let mut running = Vec::new();
+    for _ in 0..ENDING_TASKS {
+        let mut store = TaskStore::open(&path)?;
+        let (task_id, generation) = store.start()?;
+        running.push((store, task_id, generation));
+    }
+    let reader = TaskStore::read(&path)?;
+    let before = reader.list(None)?;
+    let ending = std::thread::spawn(move || {
+        running
+            .into_iter()
+            .try_for_each(|(mut store, task_id, generation)| {
+                store.finish(&task_id, generation, &Err(TaskError::MissingArtifact))
+            })
+    });
+    let mut during = Vec::new();
+    while !ending.is_finished() {
+        during.extend(reader.list(None)?);
+    }
+    ending.join().map_err(|_| "the ending thread failed")??;
+    let after = reader.list(None)?;
+    assert!(before.iter().all(|task| task.record.state == "running"));
+    assert!(during.iter().all(|task| task.record.state != INTERRUPTED));
+    assert!(after.iter().all(|task| task.record.state == "failed"));
     Ok(())
 }
 

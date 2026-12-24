@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 const SAMPLES: &str = include_str!("../fixtures/contract_v1.json");
-const VOLATILE_FIELDS: [&str; 7] = [
+const VOLATILE_FIELDS: [&str; 9] = [
     "program_version",
     "schema_version",
     "task_id",
@@ -9,6 +9,8 @@ const VOLATILE_FIELDS: [&str; 7] = [
     "related_id",
     "created_at",
     "updated_at",
+    "workspace",
+    "path",
 ];
 
 fn mask(value: &mut Value) {
@@ -20,6 +22,9 @@ fn mask(value: &mut Value) {
         if let Some(field) = value.get_mut(name) {
             mask_field(field);
         }
+    }
+    if let Some(files) = value.get_mut("files") {
+        mask(files);
     }
 }
 

@@ -1,8 +1,16 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.2",
-    "commands": ["--help", "version", "run", "status", "events"],
+    "contract_version": "1.3",
+    "commands": [
+      "--help",
+      "version",
+      "run",
+      "status",
+      "events",
+      "list",
+      "result"
+    ],
     "event_types": [
       "started",
       "approval_requested",
@@ -181,5 +189,30 @@
       "related_id": null,
       "tool_name": null
     }
-  ]
+  ],
+  "list": {
+    "task_id": "*",
+    "schema_version": 0,
+    "generation": 1,
+    "recorded_state": "succeeded",
+    "state": "succeeded",
+    "artifact_created": true,
+    "last_seq": 8,
+    "updated_at": "*",
+    "workspace": "*"
+  },
+  "result": {
+    "task_id": "*",
+    "state": "succeeded",
+    "recorded_state": "succeeded",
+    "verification": "verified",
+    "files": [
+      {
+        "path": "*",
+        "change": "created",
+        "diff": "@@ -0,0 +1,1 @@\n+ORIGINAL FIXTURE\n\\ No newline at end of file\n",
+        "changed_after_task": false
+      }
+    ]
+  }
 }

@@ -113,3 +113,31 @@ fn a_missing_section_is_rejected() {
         Err(XtaskError::PlanSource("## 故障清單與可觀測的結果"))
     ));
 }
+
+#[test]
+fn page_numbers_run_in_order() {
+    let directory = root(&evaluation(36));
+    let row = "| 核心 | 迴圈 |\n";
+    let rows = ARCHITECTURE.replace(row, &row.repeat(8));
+    let template = format!(r#"<section class="page">zero</section>{TEMPLATE}"#);
+    fs::write(directory.path().join("docs/design/architecture.md"), rows).expect("rows");
+    fs::write(
+        directory.path().join("scripts/diagrams/PLAN.html"),
+        template,
+    )
+    .expect("template");
+
+    assert_eq!(render(directory.path()).expect("render"), Outcome::Passed);
+    let html = fs::read_to_string(directory.path().join("docs/diagrams/PLAN.html")).expect("html");
+    let numbers: Vec<usize> = html
+        .split(r#"<div class="foot">"#)
+        .filter_map(|rest| rest.split_once('｜')?.0.parse().ok())
+        .collect();
+    assert_eq!(numbers, (3..=14).collect::<Vec<usize>>());
+}
+
+#[test]
+fn a_heading_without_a_number_is_not_a_card() {
+    let directory = root(&format!("### Abc｜說明\n\n{}", evaluation(36)));
+    assert_eq!(render(directory.path()).expect("render"), Outcome::Passed);
+}

@@ -1,4 +1,5 @@
 use crate::prelude::*;
+use agent_harness::Outcome;
 
 pub trait ApprovalStore: Send + Sync {
     type Prepared: Send;
@@ -7,7 +8,7 @@ pub trait ApprovalStore: Send + Sync {
 
     fn claim(&self, prepared: &Self::Prepared) -> Result<Claim, Fault>;
 
-    fn receipt(&self, turn: usize, call: &ToolCall, succeeded: bool) -> Result<(), Fault>;
+    fn receipt(&self, event: &Outcome<'_>) -> Result<(), Fault>;
 
     fn reject(&self, call: &ToolCall) -> Result<(), Fault>;
 }

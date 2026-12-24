@@ -3,11 +3,18 @@ compile_error!("agent-platform-agent supports only unix and windows");
 
 #[path = "task.rs"]
 mod file_task;
+mod interrupted_task;
 mod prelude;
+mod read_input;
+mod task_journal;
 pub mod task_result;
 mod task_settings;
 pub mod tool_refusal;
 mod tool_refusal_messages;
+mod write_output;
+
+pub use interrupted_task::InterruptedTask;
+pub use task_journal::TaskJournal;
 
 pub mod task_approval {
     pub(crate) mod fault_of;
@@ -45,14 +52,18 @@ pub mod store {
     pub(crate) mod approvals;
     pub(crate) mod backup;
     pub(crate) mod close_intents;
+    pub(crate) mod conversation;
     pub(crate) mod digest;
     pub(crate) mod event_kind;
+    pub(crate) mod file_reads;
+    pub(crate) mod instructions;
     pub(crate) mod intent_status;
     pub(crate) mod migrate;
     pub(crate) mod open_connection;
     pub(crate) mod sqlite_settings;
     pub(crate) mod store_error;
     pub(crate) mod stored_versions;
+    pub(crate) mod take_over;
     pub(crate) mod task_events;
     pub(crate) mod task_list;
     pub(crate) mod task_lock;
@@ -75,7 +86,9 @@ pub mod store {
 }
 
 pub mod task {
-    pub use crate::file_task::{ArtifactState, FileTask, TaskError, TaskReport, run_file_task};
+    pub use crate::file_task::{
+        ArtifactState, FileTask, Progress, TaskError, TaskReport, run_file_task,
+    };
     pub(crate) use crate::file_task::{ReadArgs, WriteArgs};
     pub use crate::task_settings::{
         FILE_LIMIT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, TASK_TIMEOUT,

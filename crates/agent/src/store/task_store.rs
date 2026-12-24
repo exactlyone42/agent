@@ -1,7 +1,11 @@
 use crate::prelude::*;
 use crate::store::{
+    append::record_event,
+    approval_limits::EXPECTED_ROWS_CHANGED,
     approvals::TaskSpec,
     close_intents::close_intents,
+    conversation::add_message,
+    instructions::settle_instructions,
     migrate::migrate,
     sqlite_settings::{
         FIRST_SEQ, FOREIGN_KEYS_ON, JOURNAL_MODE_WAL, MAX_SPEC_BYTES, MIN_SQLITE_VERSION,
@@ -166,6 +170,10 @@ impl TaskStore {
                 params![task_id, spec_json, digest(&spec_json)],
             )?;
         }
+        if let Some(spec) = spec {
+            let prompt = Message::User(spec.task.prompt.clone());
+            add_message(&transaction, &task_id, &prompt)?;
+        }
         self.locks.hold(&task_id)?;
         transaction.commit()?;
         Ok((task_id, generation))
@@ -222,24 +230,23 @@ impl TaskStore {
         } else {
             state
         };
-        let seq: Option<i64> = transaction.query_row(
-            &format!("UPDATE tasks SET recorded_state = ?1, last_seq = last_seq + 1, artifact_created = ?4,
-             updated_at = {TIMESTAMP_NOW}
-             WHERE task_id = ?2 AND recorded_state = ?5 AND generation = ?3 RETURNING last_seq"),
-            params![state, task_id, expected_generation, artifact_created, TaskState::Running], |r| r.get(0),
-        ).optional()?;
-        let Some(seq) = seq else {
+        let closed = transaction.execute(
+            "UPDATE tasks SET recorded_state = ?1, artifact_created = ?4
+             WHERE task_id = ?2 AND recorded_state = ?5 AND generation = ?3",
+            params![
+                state,
+                task_id,
+                expected_generation,
+                artifact_created,
+                TaskState::Running
+            ],
+        )?;
+        if closed != EXPECTED_ROWS_CHANGED {
             return Err(Self::missing_cause(&transaction, task_id)?);
-        };
-        transaction.execute(
-            "INSERT INTO events (event_id, task_id, seq, event_type) VALUES (?1, ?2, ?3, ?4)",
-            params![Uuid::new_v4().to_string(), task_id, seq, state],
-        )?;
+        }
+        record_event(&transaction, task_id, state, None)?;
         close_intents(&transaction, task_id)?;
-        transaction.execute(
-            "UPDATE tool_intents SET status=?2 WHERE task_id=?1 AND status=?3",
-            params![task_id, IntentStatus::Cancelled, IntentStatus::Prepared],
-        )?;
+        settle_instructions(&transaction, task_id, EventKind::InstructionMissed)?;
         transaction.commit()?;
         Ok(())
     }

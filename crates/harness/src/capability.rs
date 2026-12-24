@@ -15,6 +15,7 @@ pub enum Event {
         content: String,
         is_error: bool,
     },
+    InstructionsReceived,
 }
 
 #[derive(Clone, Debug, PartialEq)]

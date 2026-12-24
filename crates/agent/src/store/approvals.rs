@@ -5,9 +5,12 @@ use crate::store::{
         APPROVAL_TTL_SECONDS, CALL_ID_LIMIT, EXPECTED_ROWS_CHANGED, MAX_ARGS_BYTES,
         TOOL_CALL_LIMIT, TOOL_VERSION,
     },
+    conversation::add_message,
+    file_reads::record_read,
     sqlite_settings::{DECIDED_BY_TASK_POLICY, USES_SPENT},
 };
 use crate::task::{FileTask, ReadArgs, WriteArgs};
+use agent_harness::{Outcome, ToolResult};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -16,6 +19,15 @@ pub struct TaskSpec {
     pub endpoint: String,
     pub model: String,
     pub task: FileTask,
+}
+
+impl TaskSpec {
+    pub(crate) fn from_saved(json: &str, hash: &str) -> Result<Self, StoreError> {
+        if digest(json) != hash {
+            return Err(StoreError::InvalidSpec);
+        }
+        serde_json::from_str(json).map_err(|_| StoreError::InvalidSpec)
+    }
 }
 
 pub struct PreparedIntent {
@@ -56,11 +68,7 @@ impl TaskStore {
              WHERE s.task_id=?1 AND t.recorded_state=?2", params![task_id, TaskState::Running],
              |r| Ok((r.get("spec_json")?,r.get("spec_hash")?,r.get("spec_revision")?,r.get("policy_revision")?,r.get("generation")?)))
             .optional()?.ok_or(StoreError::Conflict)?;
-        if digest(&spec_json) != spec_hash {
-            return Err(StoreError::InvalidSpec);
-        }
-        let spec: TaskSpec =
-            serde_json::from_str(&spec_json).map_err(|_| StoreError::InvalidSpec)?;
+        let spec = TaskSpec::from_saved(&spec_json, &spec_hash)?;
         let (canonical, path, allowed) = match tool_name {
             READ_INPUT_TOOL => {
                 let parsed: ReadArgs =
@@ -195,28 +203,27 @@ impl TaskStore {
         Ok(Claim::Granted)
     }
 
-    pub fn receipt(
-        &mut self,
-        task_id: &str,
-        step_id: i64,
-        call_id: &str,
-        succeeded: bool,
-    ) -> Result<(), StoreError> {
+    pub fn receipt(&mut self, task_id: &str, outcome: &Outcome<'_>) -> Result<(), StoreError> {
+        let (status, kind) = match outcome.result {
+            ToolResult::Succeeded => (IntentStatus::Succeeded, EventKind::ToolSucceeded),
+            ToolResult::Failed => (IntentStatus::Failed, EventKind::ToolFailed),
+        };
+        let call_id = &outcome.call.id;
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let intent_id: String = transaction.query_row("UPDATE tool_intents SET status=?3 WHERE task_id=?1 AND call_id=?2 AND step_id=?4 AND generation=(SELECT generation FROM tasks WHERE task_id=?1) AND status=?5 RETURNING intent_id",
-            params![task_id,call_id,if succeeded { IntentStatus::Succeeded } else { IntentStatus::Failed },step_id,IntentStatus::Dispatched], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
-        append(
-            &transaction,
-            task_id,
-            if succeeded {
-                EventKind::ToolSucceeded
-            } else {
-                EventKind::ToolFailed
-            },
-            &intent_id,
-        )?;
+            params![task_id,call_id,status,outcome.turn as i64,IntentStatus::Dispatched], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
+        append(&transaction, task_id, kind, &intent_id)?;
+        if outcome.result == ToolResult::Succeeded {
+            record_read(&transaction, &intent_id, outcome.content)?;
+        }
+        let message = Message::Tool {
+            call_id: call_id.clone(),
+            content: outcome.content.to_owned(),
+            is_error: outcome.result == ToolResult::Failed,
+        };
+        add_message(&transaction, task_id, &message)?;
         transaction.commit()?;
         Ok(())
     }

@@ -51,8 +51,8 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         self
     }
 
-    pub async fn run(&mut self, prompt: &str, cancel: &CancellationToken) -> RunOutput {
-        let mut state = RunState::new(prompt);
+    pub async fn run(&mut self, messages: Vec<Message>, cancel: &CancellationToken) -> RunOutput {
+        let mut state = RunState::from_history(messages);
         let ended = tokio::select! {
             biased;
             () = cancel.cancelled() => Err(RunError::Cancelled),
@@ -72,9 +72,32 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         cancel: &CancellationToken,
     ) -> Result<(), RunError> {
         let specs: Vec<ToolSpec> = self.tools.iter().map(|tool| tool.spec()).collect();
-        while let Some(event) = state.queue.pop_front() {
+        while let Some(event) = self.next_event(state).await? {
             self.handle(&event, state, &specs, cancel).await?;
         }
+        Ok(())
+    }
+
+    async fn next_event(&self, state: &mut RunState) -> Result<Option<Event>, RunError> {
+        let queued = state.queue.pop_front();
+        if queued.is_some() || state.stopped() || !self.add_instructions(state).await? {
+            return Ok(queued);
+        }
+        Ok(Some(Event::InstructionsReceived))
+    }
+
+    async fn add_instructions(&self, state: &mut RunState) -> Result<bool, RunError> {
+        let instructions = self.hook.instructions().await.map_err(RunError::Stopped)?;
+        let added = !instructions.is_empty();
+        state.add_instructions(instructions);
+        Ok(added)
+    }
+
+    async fn keep_messages(&self, state: &mut RunState) -> Result<(), RunError> {
+        for message in state.unsaved() {
+            continue_after(self.hook.on_message(message).await)?;
+        }
+        state.mark_saved();
         Ok(())
     }
 
@@ -115,8 +138,10 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         cancel: &CancellationToken,
     ) -> Result<(), RunError> {
         let accepted = state.expect_calls(calls);
-        for (call, accepted) in calls.iter().zip(accepted) {
+        let answered = state.take_answered();
+        for (call, accepted) in calls.iter().zip(accepted).skip(answered) {
             self.run_call(call, accepted, state, cancel).await?;
+            self.keep_messages(state).await?;
         }
         Ok(())
     }
@@ -148,11 +173,16 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
             Ok(content) => (content, ToolResult::Succeeded),
             Err(error) => (error.to_string(), ToolResult::Failed),
         };
-        state.record_report(&call.id, content, result == ToolResult::Failed);
-        match self.hook.on_outcome(Outcome { turn, call, result }).await {
-            OutcomeAction::Stop(why) => Err(RunError::Stopped(why)),
-            OutcomeAction::Proceed => Ok(()),
-        }
+        state.record_report(&call.id, content.clone(), result == ToolResult::Failed);
+        let outcome = Outcome {
+            turn,
+            call,
+            result,
+            content: &content,
+        };
+        continue_after(self.hook.on_outcome(outcome).await)?;
+        state.mark_saved();
+        Ok(())
     }
 
     async fn authorize(
@@ -187,11 +217,20 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
             return Ok(());
         }
         state.start_model_call();
+        self.keep_messages(state).await?;
+        self.add_instructions(state).await?;
         let reply = self
             .agent
             .think(&self.model, &state.work, specs, cancel)
             .await?;
         state.record_reply(reply);
-        Ok(())
+        self.keep_messages(state).await
+    }
+}
+
+fn continue_after(action: OutcomeAction) -> Result<(), RunError> {
+    match action {
+        OutcomeAction::Stop(why) => Err(RunError::Stopped(why)),
+        OutcomeAction::Proceed => Ok(()),
     }
 }

@@ -2,9 +2,9 @@ use crate::prelude::*;
 
 pub fn zh_tw_notice_text(notice: &Notice<'_>) -> String {
     match notice {
-        Notice::TaskInterrupted => {
-            "任務已中斷：執行它的程序已經結束，但沒有存下結果；請先核對成果，不要直接重跑。".into()
-        }
+        Notice::TaskInterrupted => format!(
+            "任務已中斷：執行它的程序已經結束，但沒有存下結果；可用 {COMMAND_RESUME} 接續，不要直接重跑。"
+        ),
         Notice::TaskStarted(task_id) => format!("任務編號：{task_id}"),
         Notice::TaskCancelled => "已停止本機任務；已建立的成果會保留，請核對後再接續。".into(),
         Notice::CancelUnconfirmed => {

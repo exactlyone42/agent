@@ -1,6 +1,7 @@
 use crate::error_code::ErrorCode;
 use crate::prelude::*;
 use crate::text::{en_text::en_text, zh_tw_text::zh_tw_text};
+use std::path::PathBuf;
 
 #[derive(Debug)]
 pub enum Message {
@@ -28,7 +29,7 @@ pub enum Message {
     InterruptHandlerFailed,
     WorkingDirUnavailable,
     TaskRecordPoisoned,
-    OutcomeUnknown,
+    TaskFilesChanged(PathBuf),
     Store(StoreError),
     Task(TaskError),
     FinishUnconfirmed(StoreError),
@@ -68,7 +69,7 @@ impl Message {
             Self::InterruptHandlerFailed => ErrorCode::InterruptHandlerFailed,
             Self::WorkingDirUnavailable => ErrorCode::WorkingDirUnavailable,
             Self::TaskRecordPoisoned => ErrorCode::TaskRecordPoisoned,
-            Self::OutcomeUnknown => ErrorCode::OutcomeUnknown,
+            Self::TaskFilesChanged(_) => ErrorCode::TaskFilesChanged,
             Self::Store(error) => store_code(error),
             Self::Task(error) => task_code(error),
             Self::FinishUnconfirmed(_) => ErrorCode::FinishUnconfirmed,
@@ -85,6 +86,9 @@ fn store_code(error: &StoreError) -> ErrorCode {
         StoreError::Conflict => ErrorCode::TaskConflict,
         StoreError::Busy => ErrorCode::TaskAlreadyRunning,
         StoreError::Lock(_) => ErrorCode::TaskLockFailed,
+        StoreError::Finished => ErrorCode::TaskFinished,
+        StoreError::OutcomeUnknown => ErrorCode::OutcomeUnknown,
+        StoreError::NotResumable => ErrorCode::TaskNotResumable,
         StoreError::InvalidCursor => ErrorCode::NegativeEventPosition,
         StoreError::InvalidSpec => ErrorCode::TaskSpecInvalid,
         StoreError::InvalidToolCall => ErrorCode::ToolCallInvalid,

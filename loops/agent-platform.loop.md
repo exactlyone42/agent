@@ -62,6 +62,6 @@ M00、PLE1 已 DONE。
 
 - 已有程式：M1–M3、M8；`scheduler` 未建。
 - 未證明：Windows／macOS、真 Gateway、真模型工具呼叫。
-- 下一步：CLI-07（P04-R1、R3，接續與補指令）
+- 下一步：CLI-08（R01-R1～R6，模型連線可靠）
 - owner：單一寫入者
 - checkpoint：agent-platform.checkpoints.jsonl（只經 ~/tools/cash-rule-checkpoint 寫）

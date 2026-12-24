@@ -17,6 +17,13 @@ pub fn en_store_text(error: &StoreError) -> &'static str {
         StoreError::Lock(_) => {
             "The task lock file could not be created or checked, so it is unknown whether another process is running the task. Check that locks in the state folder is a folder you can read and write"
         }
+        StoreError::Finished => "The task has ended, so it can no longer be continued or changed",
+        StoreError::OutcomeUnknown => {
+            "The task was writing when it stopped, so it is unknown whether the write was completed. It is not repeated automatically; check the records and the artifact"
+        }
+        StoreError::NotResumable => {
+            "The task has no saved conversation that this version can read, so it cannot be continued; start a new task"
+        }
         StoreError::InvalidCursor => "The event position must not be negative",
         StoreError::InvalidSpec => {
             "The task specification is outside the limits, so it cannot continue"

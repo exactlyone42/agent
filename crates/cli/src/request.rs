@@ -1,6 +1,6 @@
 use crate::prelude::*;
 use crate::{settings::SCHEME_HTTP, settings::SCHEME_HTTPS, settings::TASK_FILE_LIMIT};
-use agent_platform_agent::{input::open_checked, task::FileTask};
+use agent_platform_agent::{input::open_checked, store::TaskSpec, task::FileTask};
 use serde::Deserialize;
 use std::io::Read;
 
@@ -24,6 +24,19 @@ impl Request {
             return Err(Message::TaskFileTooLarge);
         }
         let request: Self = serde_json::from_slice(&bytes).map_err(|_| Message::TaskFileInvalid)?;
+        request.check_endpoint()?;
+        Ok(request)
+    }
+
+    pub fn from_spec(spec: &TaskSpec) -> Result<Self, Message> {
+        let request = Self {
+            endpoint: spec
+                .endpoint
+                .parse()
+                .map_err(|_| Message::EndpointRejected)?,
+            model: spec.model.clone(),
+            task: spec.task.clone(),
+        };
         request.check_endpoint()?;
         Ok(request)
     }

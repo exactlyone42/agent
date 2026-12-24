@@ -22,6 +22,7 @@ pub struct Outcome<'a> {
     pub turn: usize,
     pub call: &'a ToolCall,
     pub result: ToolResult,
+    pub content: &'a str,
 }
 
 #[derive(Debug, PartialEq)]
@@ -37,6 +38,14 @@ pub trait Hook: Send + Sync {
 
     fn on_outcome(&self, _: Outcome<'_>) -> impl Future<Output = OutcomeAction> + Send {
         async { OutcomeAction::Proceed }
+    }
+
+    fn on_message(&self, _: &Message) -> impl Future<Output = OutcomeAction> + Send {
+        async { OutcomeAction::Proceed }
+    }
+
+    fn instructions(&self) -> impl Future<Output = Result<Vec<String>, String>> + Send {
+        async { Ok(Vec::new()) }
     }
 }
 

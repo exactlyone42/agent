@@ -1,10 +1,8 @@
 use crate::prelude::*;
 use crate::{
-    input::open_checked,
+    file_check::verification::open_unchanged,
     store::{task_store::TaskRecord, written_file::WrittenFile},
-    verification::verify_file,
 };
-use std::fs::symlink_metadata;
 
 const NO_FINAL_NEWLINE: &str = "\n\\ No newline at end of file\n";
 
@@ -83,15 +81,9 @@ fn file_result(file: WrittenFile) -> FileResult {
     FileResult {
         change: Change::Created,
         diff: Some(new_file_diff(&content)),
-        changed_after_task: Some(!still_holds(Path::new(&file.path), &content)),
+        changed_after_task: Some(open_unchanged(Path::new(&file.path), &content).is_none()),
         path: file.path,
     }
-}
-
-fn still_holds(path: &Path, content: &str) -> bool {
-    symlink_metadata(path).is_ok_and(|metadata| metadata.is_file())
-        && open_checked(path, FILE_LIMIT)
-            .is_ok_and(|mut file| verify_file(&mut file, content.as_bytes()).is_ok())
 }
 
 fn new_file_diff(content: &str) -> String {

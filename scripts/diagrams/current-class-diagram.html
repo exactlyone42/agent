@@ -351,10 +351,12 @@
         class="box"
         style="left: 702px; top: 174px; width: 280px; height: 160px"
       >
-        <i>«七個指令，加上說明»</i><b>命令函式</b>
+        <i>«九個指令，加上說明»</i><b>命令函式</b>
         <div>
-          <p>run、status、events、list、result、cancel、version</p>
-          <p>run_command 呼叫 run_file_task</p>
+          <p>
+            run、resume、instruct、cancel、status、events、list、result、version
+          </p>
+          <p>execute_task 呼叫 run_file_task</p>
           <p>watch_cancel：定時查停止要求</p>
         </div>
       </div>
@@ -410,31 +412,31 @@
         <div>
           <p>TaskStore：SQLite 任務庫第 4 版；升級前先備份</p>
           <p>TaskLocks：每個任務一個檔案鎖，只准一個程序執行</p>
-          <p>TaskRecord、TaskSummary、TaskResult、TaskEvent</p>
         </div>
         <div>
-          <p>
-            start_spec、finish、status、events、list、result、request_cancel
-          </p>
+          <p>start_spec、take_over、begin_again、finish</p>
+          <p>save_message、queue_instruction、take_instructions</p>
+          <p>status、events、list、result、request_cancel</p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
-          <p>TaskApprovals 實作 ApprovalStore</p>
-          <p>task_gate：組出 TaskGate（套任務庫）</p>
+          <p>TaskApprovals 實作 ApprovalStore，組成 TaskGate</p>
         </div>
       </div>
       <div
         class="box"
         style="left: 456px; top: 422px; width: 300px; height: 252px"
       >
-        <b>任務流程 task.rs</b>
+        <b>任務流程 task.rs、TaskJournal</b>
         <div>
-          <p>FileTask、TaskReport、TaskError</p>
+          <p>FileTask、Progress、TaskReport、TaskError</p>
           <p>file_check：輸入檢查、結果驗證</p>
-          <p>ToolRefusal：工具拒絕原因</p>
         </div>
         <div>
-          <p>run_file_task：組出 AgentRuntime，載入 Loop、ToolCalling</p>
+          <p>
+            run_file_task：組出 AgentRuntime，載入 Loop、ToolCalling；上限 120
+            秒
+          </p>
           <p>ReadInput、WriteOutput 實作 Tool</p>
-          <p>任務上限 120 秒；照 allowed_tools</p>
+          <p>TaskJournal 實作 Hook：存對話、取補充指令，准駁交給 TaskGate</p>
         </div>
       </div>
       <div
@@ -447,10 +449,10 @@
           <p>tools、capabilities</p>
         </div>
         <div>
-          <p>new、hook、time_limit、tool、capability、run</p>
-          <p>事件進、意圖出、仲裁、執行效果</p>
+          <p>new、hook、time_limit、tool、capability</p>
+          <p>run：從對話開始或接續</p>
+          <p>回覆先交給 Hook 存好，才執行工具</p>
           <p>執行前先問 forbids，再問 Hook</p>
-          <p>Note 併入下一次模型呼叫</p>
         </div>
       </div>
       <div
@@ -464,7 +466,7 @@
         </div>
         <div>
           <p>decide：停止優先，再問模型勝過答案</p>
-          <p>PendingTools：待回報的工具呼叫</p>
+          <p>from_history：由對話還原，已有結果的呼叫不重做</p>
           <p>停止前替沒有結果的呼叫補上結果</p>
         </div>
       </div>
@@ -572,7 +574,8 @@
         <div>
           <p>on_dispatch：執行前</p>
           <p>on_outcome：執行後</p>
-          <p>()：預設放行</p>
+          <p>on_message：存對話</p>
+          <p>instructions：取補充指令</p>
         </div>
       </div>
       <div
@@ -603,7 +606,9 @@
       >
         <b>Event、Intent、Effect</b>
         <div>
-          <p>Event：TaskReceived、ModelReplied、ToolReported</p>
+          <p>
+            Event：TaskReceived、ModelReplied、ToolReported、InstructionsReceived
+          </p>
           <p>Intent：AskModel、CallTool、Answer、Stop、Note</p>
           <p>Effect：CallModel、RunTool</p>
         </div>
@@ -683,7 +688,7 @@
       <div class="label" style="left: 1755px; top: 1186px">實作 Model</div>
       <div class="foot">
         agent platform｜現況類別圖｜出處：各 crate src 的 pub 型別與
-        impl（2026-12-24 讀取）；只列主要型別
+        impl（2026-12-25 讀取）；只列主要型別
       </div>
     </div>
   </body>

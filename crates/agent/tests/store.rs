@@ -120,8 +120,8 @@ fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn published_event_types_match_the_list_of_version_three() {
-    let accepted: BTreeSet<_> = include_str!("../../../sql/store_v3.sql")
+fn published_event_types_are_those_of_version_three_and_the_later_ones() {
+    let mut accepted: BTreeSet<_> = include_str!("../../../sql/store_v3.sql")
         .split_once("event_type IN (")
         .and_then(|(_, rest)| rest.split_once(')'))
         .expect("event type list")
@@ -129,6 +129,7 @@ fn published_event_types_match_the_list_of_version_three() {
         .split(',')
         .map(|name| name.trim().trim_matches('\''))
         .collect();
+    accepted.extend(["resumed", "instruction_added", "instruction_missed"]);
     assert_eq!(accepted, BTreeSet::from(EVENT_TYPES));
 }
 

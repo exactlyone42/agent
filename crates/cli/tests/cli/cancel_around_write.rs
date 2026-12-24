@@ -1,4 +1,3 @@
-use crate::await_flag::await_flag;
 use crate::case::{ENGLISH, LANGUAGE_ENV, TRADITIONAL_CHINESE};
 use crate::held_task::{HeldTask, WAIT};
 use crate::stored_result::stored_result;
@@ -51,11 +50,7 @@ fn a_request_during_a_write_is_confirmed_only_after_the_write_ends() {
 
 #[test]
 fn a_request_closes_a_task_whose_process_died_while_waiting() {
-    let held = HeldTask::new();
-    let (running, task_id) = held.start();
-    assert!(await_flag(&held.waiting, WAIT), "the model was not asked");
-    running.signal(libc::SIGKILL);
-    assert_eq!(running.finish().signal(), Some(libc::SIGKILL));
+    let (held, task_id) = HeldTask::interrupted();
     held.answer.store(true, Ordering::SeqCst);
     let outcome = held.case.run(&["cancel", &task_id]);
     assert_eq!(outcome.code(), Some(0), "{}", outcome.stderr);
@@ -75,8 +70,7 @@ fn a_request_does_not_hide_an_unconfirmed_write() {
     let mut running = run.case.spawn(command);
     assert!(write.reached(&mut running), "the write was not reached");
     let task_id = task_id_of(&running.stderr_line(WAIT).expect("task identifier"));
-    running.signal(libc::SIGKILL);
-    assert_eq!(running.finish().signal(), Some(libc::SIGKILL));
+    running.kill();
     let report = run.case.run(&["cancel", &task_id]).json();
     assert_eq!(report["cancel"], "stopped");
     assert_eq!(report["state"], "outcome_unknown");

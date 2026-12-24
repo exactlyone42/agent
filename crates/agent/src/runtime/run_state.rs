@@ -1,6 +1,6 @@
 use crate::prelude::*;
 use crate::runtime::pending_tools::PendingTools;
-use agent_harness::{CapabilityContext, Message, Work};
+use agent_harness::{CapabilityContext, Work};
 use std::collections::VecDeque;
 
 const NOT_RUN: &str = "the tool was not run because the run stopped";
@@ -17,14 +17,16 @@ pub struct RunState {
     started: Option<String>,
     ask_pending: bool,
     notes: Vec<String>,
+    saved: usize,
+    answered: usize,
 }
 
 impl RunState {
-    pub fn new(prompt: &str) -> Self {
-        Self {
-            work: Work::new(prompt),
+    pub fn from_history(messages: Vec<Message>) -> Self {
+        let mut state = Self {
+            work: Work::default(),
             pending: PendingTools::default(),
-            queue: VecDeque::from([Event::TaskReceived(prompt.to_owned())]),
+            queue: VecDeque::new(),
             turn: 0,
             answer: None,
             stop: false,
@@ -32,7 +34,65 @@ impl RunState {
             started: None,
             ask_pending: false,
             notes: Vec::new(),
+            saved: messages.len(),
+            answered: 0,
+        };
+        for message in messages {
+            state.restore(message);
         }
+        state
+    }
+
+    fn restore(&mut self, message: Message) {
+        match message {
+            Message::User(text) => self.restore_user(text),
+            Message::Tool {
+                call_id,
+                content,
+                is_error,
+            } => {
+                self.answered += 1;
+                self.record_report(&call_id, content, is_error);
+            }
+            reply => {
+                self.answered = 0;
+                self.queue.clear();
+                self.record_reply(reply);
+            }
+        }
+    }
+
+    fn restore_user(&mut self, text: String) {
+        let event = match self.queue.back() {
+            None => Some(Event::TaskReceived(text.clone())),
+            Some(Event::ModelReplied(_)) => Some(Event::InstructionsReceived),
+            Some(_) => None,
+        };
+        self.queue.extend(event);
+        self.work.push(Message::User(text));
+    }
+
+    pub fn take_answered(&mut self) -> usize {
+        std::mem::take(&mut self.answered)
+    }
+
+    pub fn unsaved(&self) -> &[Message] {
+        &self.work.messages()[self.saved..]
+    }
+
+    pub fn mark_saved(&mut self) {
+        self.saved = self.work.messages().len();
+    }
+
+    pub fn stopped(&self) -> bool {
+        self.stop
+    }
+
+    pub fn add_instructions(&mut self, instructions: Vec<String>) {
+        for text in instructions {
+            self.work.push(Message::User(text));
+        }
+        self.mark_saved();
     }
 
     pub fn context(&self) -> CapabilityContext {

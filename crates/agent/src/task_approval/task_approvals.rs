@@ -3,6 +3,7 @@ use crate::{
     store::approvals::{Claim as StoreClaim, PreparedIntent},
     task_approval::fault_of::fault_of,
 };
+use agent_harness::Outcome;
 use agent_harness_approval::{ApprovalStore, Claim};
 
 pub struct TaskApprovals {
@@ -40,11 +41,9 @@ impl ApprovalStore for TaskApprovals {
         })
     }
 
-    fn receipt(&self, turn: usize, call: &ToolCall, succeeded: bool) -> Result<(), Fault> {
+    fn receipt(&self, event: &Outcome<'_>) -> Result<(), Fault> {
         let mut store = self.store.lock().map_err(|_| Fault::Failed)?;
-        store
-            .receipt(&self.task_id, turn as i64, &call.id, succeeded)
-            .map_err(fault_of)
+        store.receipt(&self.task_id, event).map_err(fault_of)
     }
 
     fn reject(&self, call: &ToolCall) -> Result<(), Fault> {

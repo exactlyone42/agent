@@ -1,4 +1,5 @@
 use crate::prelude::*;
+use crate::store::append::record_event;
 
 const REVOKE_APPROVALS: &str = "UPDATE approvals SET status=?2 WHERE uses_remaining=?3 AND status=?4 AND intent_id IN (SELECT intent_id FROM tool_intents WHERE task_id=?1) RETURNING approval_id";
 const MARK_OUTCOME_UNKNOWN: &str =
@@ -34,13 +35,12 @@ pub(crate) fn close_intents(
                 .collect::<Result<Vec<_>, _>>()?
         };
         for id in identifiers {
-            let seq: i64 = transaction.query_row(
-                "UPDATE tasks SET last_seq=last_seq+1 WHERE task_id=?1 RETURNING last_seq",
-                [task_id],
-                |r| r.get("last_seq"),
-            )?;
-            transaction.execute("INSERT INTO events(event_id,task_id,seq,event_type,related_id) VALUES (?1,?2,?3,?4,?5)",params![Uuid::new_v4().to_string(),task_id,seq,kind,id])?;
+            record_event(transaction, task_id, kind, Some(&id))?;
         }
     }
+    transaction.execute(
+        "UPDATE tool_intents SET status=?2 WHERE task_id=?1 AND status=?3",
+        params![task_id, IntentStatus::Cancelled, IntentStatus::Prepared],
+    )?;
     Ok(())
 }

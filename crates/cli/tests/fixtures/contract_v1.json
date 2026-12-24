@@ -1,7 +1,7 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.4",
+    "contract_version": "1.5",
     "commands": [
       "--help",
       "version",
@@ -10,7 +10,9 @@
       "events",
       "list",
       "result",
-      "cancel"
+      "cancel",
+      "resume",
+      "instruct"
     ],
     "event_types": [
       "started",
@@ -28,7 +30,10 @@
       "needs_review",
       "failed",
       "cancelled",
-      "outcome_unknown"
+      "outcome_unknown",
+      "resumed",
+      "instruction_added",
+      "instruction_missed"
     ],
     "error_codes": [
       "invalid_arguments",
@@ -64,6 +69,9 @@
       "task_conflict",
       "task_already_running",
       "task_lock_failed",
+      "task_finished",
+      "task_not_resumable",
+      "task_files_changed",
       "negative_event_position",
       "task_spec_invalid",
       "tool_call_invalid",
@@ -89,6 +97,10 @@
   "cancel": {
     "cancel": "stopped",
     "state": "cancelled",
+    "task_id": "*"
+  },
+  "instruct": {
+    "instruction": "queued",
     "task_id": "*"
   },
   "run_cancelled": {

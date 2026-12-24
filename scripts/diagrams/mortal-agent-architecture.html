@@ -226,7 +226,7 @@
       <div class="foot" style="left: 22px; top: 966px; width: 1356px">
         mortal agent｜第 1 頁／共 5
         頁　　出處：crates/harness、agent、capabilities、approval、openai、cli
-        原始碼（2026-12-24 讀取）
+        原始碼（2026-12-25 讀取）
       </div>
       <div
         class="box"
@@ -242,8 +242,8 @@
         <b>cli</b>
         <div class="body">
           <p>
-            run、status、events、list、result、cancel、version；每行一個
-            JSON，失敗帶錯誤代碼
+            run、resume、instruct、cancel、status、events、list、result、version；輸出
+            JSON，失敗帶代碼
           </p>
         </div>
       </div>
@@ -281,7 +281,7 @@
         <div class="body">
           <p>
             SQLite 第 4
-            版：存任務、事件與工具紀錄；升級前先備份。每個任務一個檔案鎖，只准一個程序執行
+            版：存任務、事件、對話與工具紀錄，中斷後可接續；升級前先備份。每個任務一個檔案鎖，只准一個程序執行
           </p>
         </div>
       </div>
@@ -314,7 +314,10 @@
       >
         <b>approval crate</b>
         <div class="body">
-          <p>實作 Hook：工具執行前記錄，不在 allowed_tools 就拒絕</p>
+          <p>
+            實作 Hook：工具執行前記錄，不在 allowed_tools 就拒絕；外層
+            TaskJournal 另存對話
+          </p>
         </div>
       </div>
       <div

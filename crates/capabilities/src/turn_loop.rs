@@ -54,7 +54,7 @@ impl Capability for Loop {
         match event {
             Event::TaskReceived(_) => vec![Intent::AskModel],
             Event::ModelReplied(reply) => Self::after_reply(reply),
-            Event::ToolReported { .. } => self.after_report(context),
+            Event::ToolReported { .. } | Event::InstructionsReceived => self.after_report(context),
         }
     }
 }

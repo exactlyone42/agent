@@ -9,6 +9,7 @@ mod command_arguments;
 mod compile_fixture;
 mod completion;
 mod contract_v1;
+mod count_events;
 mod english_messages;
 mod error_codes;
 mod existing_directory_without_database;
@@ -18,6 +19,7 @@ mod file_task_run;
 mod file_tasks;
 mod follow_events;
 mod held_task;
+mod instruct_task;
 mod invalid_configuration;
 mod invalid_state_directory;
 mod locale_selection;
@@ -43,6 +45,8 @@ mod write_redirect;
 
 #[cfg(target_os = "linux")]
 mod cancel_around_write;
+#[cfg(target_os = "linux")]
+mod crash_task;
 #[cfg(unix)]
 mod empty_store;
 #[cfg(unix)]
@@ -65,6 +69,10 @@ mod make_fifo;
 mod old_store;
 #[cfg(unix)]
 mod record_scenario;
+#[cfg(target_os = "linux")]
+mod resume_after_kill;
+#[cfg(unix)]
+mod resume_task;
 #[cfg(target_os = "linux")]
 mod second_interrupt;
 #[cfg(unix)]

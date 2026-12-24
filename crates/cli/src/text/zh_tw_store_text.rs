@@ -13,6 +13,11 @@ pub fn zh_tw_store_text(error: &StoreError) -> &'static str {
         StoreError::Lock(_) => {
             "無法建立或檢查任務的鎖檔，所以不能確認有沒有別的程序在執行；請確認狀態資料夾裡的 locks 是可讀寫的資料夾"
         }
+        StoreError::Finished => "任務已經結束，不能再接續或補充",
+        StoreError::OutcomeUnknown => {
+            "任務停止時正在寫入，不能確定有沒有寫完，所以不會自動重做；請核對紀錄與成果"
+        }
+        StoreError::NotResumable => "這個任務沒有本版本讀得懂的對話紀錄，不能接續；請開新任務",
         StoreError::InvalidCursor => "事件位置不可小於零",
         StoreError::InvalidSpec => "任務規格不符合限制，不能繼續執行",
         StoreError::InvalidToolCall => "工具名稱或參數不符合限制",

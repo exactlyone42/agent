@@ -1,6 +1,7 @@
 use crate::prelude::*;
 mod command;
 mod error_code;
+mod execute_task;
 mod locale;
 mod message;
 mod notice;
@@ -17,8 +18,10 @@ use command::{
     cancel_command::cancel_command,
     events_command::{events_command, follow_command},
     help_command::help_command,
+    instruct_command::instruct_command,
     list_command::list_command,
     result_command::result_command,
+    resume_command::resume_command,
     run_command::run_command,
     status_command::status_command,
     version_command::version_command,
@@ -54,6 +57,8 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
             follow_command(locale, id(task_id)?, Some(after))
         }
         (Some(COMMAND_RUN), [path]) => run_command(locale, Path::new(path)).await,
+        (Some(COMMAND_RESUME), [task_id]) => resume_command(locale, id(task_id)?).await,
+        (Some(COMMAND_INSTRUCT), [task_id, text]) => instruct_command(id(task_id)?, text),
         _ => Err(Message::Help),
     }
 }

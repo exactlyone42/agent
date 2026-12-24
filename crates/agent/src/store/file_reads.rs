@@ -8,12 +8,12 @@ pub(crate) struct FileRead {
 pub(crate) fn record_read(
     transaction: &Transaction<'_>,
     intent_id: &str,
-    content: &str,
+    content_hash: &str,
 ) -> Result<(), StoreError> {
     transaction.execute(
         "INSERT OR REPLACE INTO file_reads(task_id,path,generation,content_hash)
          SELECT task_id,scope_path,generation,?2 FROM tool_intents WHERE intent_id=?1 AND tool_name=?3",
-        params![intent_id, digest(content), READ_INPUT_TOOL],
+        params![intent_id, content_hash, READ_INPUT_TOOL],
     )?;
     Ok(())
 }

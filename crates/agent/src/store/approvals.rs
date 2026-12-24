@@ -11,6 +11,7 @@ use crate::store::{
 };
 use crate::task::{FileTask, ReadArgs, WriteArgs};
 use agent_harness::{Outcome, ToolResult};
+use serde_json::{Map, Value};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -18,6 +19,8 @@ pub struct TaskSpec {
     pub workspace: PathBuf,
     pub endpoint: String,
     pub model: String,
+    #[serde(default)]
+    pub model_parameters: Map<String, Value>,
     pub task: FileTask,
 }
 
@@ -215,8 +218,8 @@ impl TaskStore {
         let intent_id: String = transaction.query_row("UPDATE tool_intents SET status=?3 WHERE task_id=?1 AND call_id=?2 AND step_id=?4 AND generation=(SELECT generation FROM tasks WHERE task_id=?1) AND status=?5 RETURNING intent_id",
             params![task_id,call_id,status,outcome.turn as i64,IntentStatus::Dispatched], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
         append(&transaction, task_id, kind, &intent_id)?;
-        if outcome.result == ToolResult::Succeeded {
-            record_read(&transaction, &intent_id, outcome.content)?;
+        if let (ToolResult::Succeeded, Some(content_hash)) = (outcome.result, outcome.source_hash) {
+            record_read(&transaction, &intent_id, content_hash)?;
         }
         let message = Message::Tool {
             call_id: call_id.clone(),

@@ -191,9 +191,12 @@ impl TaskStore {
                 ArtifactState::AwaitingReview => TaskState::NeedsReview,
             },
             Err(TaskError::Cancelled { .. }) => TaskState::Cancelled,
-            Err(TaskError::Timeout | TaskError::Harness(_) | TaskError::State) => {
-                TaskState::OutcomeUnknown
-            }
+            Err(
+                TaskError::Timeout
+                | TaskError::Harness(_)
+                | TaskError::OutOfQuota
+                | TaskError::State,
+            ) => TaskState::OutcomeUnknown,
             Err(_) => TaskState::Failed,
         };
         let artifact_created = match result {

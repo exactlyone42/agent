@@ -1,5 +1,6 @@
 mod plan;
 mod prelude;
+mod text_tool_calls;
 mod tool_calling;
 mod turn_loop;
 
@@ -14,5 +15,6 @@ pub use plan::{
     step_check::{CheckFuture, StepCheck},
     step_checks::Checks,
 };
+pub use text_tool_calls::TextToolCalls;
 pub use tool_calling::ToolCalling;
 pub use turn_loop::Loop;

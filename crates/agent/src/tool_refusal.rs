@@ -1,7 +1,8 @@
 use crate::prelude::*;
 use crate::tool_refusal_messages::{
-    ARTIFACT_EXISTS, ARTIFACT_STATE, ARTIFACT_TOO_LARGE, INVALID_ARGUMENTS, READ_CANCELLED,
-    READ_NOT_AUTHORIZED, SOURCE_STATE, SOURCE_TOO_LARGE, WRITE_CANCELLED, WRITE_NOT_AUTHORIZED,
+    ARTIFACT_EXISTS, ARTIFACT_STATE, ARTIFACT_TOO_LARGE, INVALID_ARGUMENTS, OFFSET_OUTSIDE,
+    READ_CANCELLED, READ_NOT_AUTHORIZED, SOURCE_STATE, SOURCE_TOO_LARGE, WRITE_CANCELLED,
+    WRITE_NOT_AUTHORIZED,
 };
 use std::fmt;
 
@@ -11,6 +12,7 @@ pub enum ToolRefusal {
     SourceState,
     ReadNotAuthorized,
     SourceTooLarge,
+    OffsetOutside,
     InvalidArguments,
     WriteCancelled,
     WriteNotAuthorized,
@@ -26,6 +28,7 @@ impl ToolRefusal {
             Self::SourceState => SOURCE_STATE,
             Self::ReadNotAuthorized => READ_NOT_AUTHORIZED,
             Self::SourceTooLarge => SOURCE_TOO_LARGE,
+            Self::OffsetOutside => OFFSET_OUTSIDE,
             Self::InvalidArguments => INVALID_ARGUMENTS,
             Self::WriteCancelled => WRITE_CANCELLED,
             Self::WriteNotAuthorized => WRITE_NOT_AUTHORIZED,

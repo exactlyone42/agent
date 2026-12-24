@@ -1,7 +1,7 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Capability, CapabilityBinding, CapabilityContext,
-    Effect, Event, Goal, Intent, Message, Model, ModelError, MortalAgent, RunError, ToolCall,
-    ToolSpec, Work,
+    Effect, Event, Goal, Intent, Message, Model, ModelError, ModelFailure, ModelReply, MortalAgent,
+    ToolCall, ToolSpec, Work,
 };
 use serde_json::json;
 use std::sync::{
@@ -15,9 +15,9 @@ struct Fixed {
 }
 
 impl Model for Fixed {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         self.asked.fetch_add(1, Ordering::SeqCst);
-        Ok(self.reply.clone())
+        Ok(self.reply.clone().into())
     }
 }
 
@@ -47,7 +47,7 @@ async fn think_asks_the_model_once_and_stops_even_when_the_reply_has_tool_calls(
         .think(&model, &work, &[], &CancellationToken::new())
         .await
         .unwrap();
-    assert_eq!(reply, Message::call("c1", "count", json!({})));
+    assert_eq!(reply.message, Message::call("c1", "count", json!({})));
     assert_eq!(asked.load(Ordering::SeqCst), 1);
     assert_eq!(work.messages().len(), 1);
 }
@@ -60,7 +60,10 @@ async fn think_after_cancel_never_reaches_the_model() {
     let result = agent()
         .think(&model, &Work::new("做事"), &[], &cancel)
         .await;
-    assert!(matches!(result, Err(RunError::Cancelled)));
+    assert_eq!(
+        result.map_err(|error| error.failure),
+        Err(ModelFailure::Cancelled)
+    );
     assert_eq!(asked.load(Ordering::SeqCst), 0);
 }
 

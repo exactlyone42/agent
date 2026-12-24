@@ -4,6 +4,7 @@ pub(crate) const APPLICATION_ID: i64 = 0x41504754;
 pub(crate) const UNSET_APPLICATION_ID: i64 = 0;
 pub(crate) const UNSET_USER_VERSION: i64 = 0;
 pub(crate) const FIRST_SCHEMA_VERSION: i64 = 1;
+pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 4;
 pub(crate) const SCHEMA_VERSION: i64 = 4;
 pub(crate) const MIN_SQLITE_VERSION: i32 = 3_051_003;
 pub(crate) const BUSY_TIMEOUT: Duration = Duration::from_millis(500);

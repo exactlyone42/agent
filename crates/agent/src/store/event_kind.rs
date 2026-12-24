@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-pub const EVENT_TYPES: [&str; 19] = [
+pub const EVENT_TYPES: [&str; 20] = [
     EventKind::Started.as_str(),
     "approval_requested",
     EventKind::ApprovalGranted.as_str(),
@@ -20,6 +20,7 @@ pub const EVENT_TYPES: [&str; 19] = [
     EventKind::Resumed.as_str(),
     EventKind::InstructionAdded.as_str(),
     EventKind::InstructionMissed.as_str(),
+    EventKind::ModelCalled.as_str(),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,6 +38,7 @@ pub(crate) enum EventKind {
     Resumed,
     InstructionAdded,
     InstructionMissed,
+    ModelCalled,
 }
 
 impl EventKind {
@@ -55,6 +57,7 @@ impl EventKind {
             Self::Resumed => "resumed",
             Self::InstructionAdded => "instruction_added",
             Self::InstructionMissed => "instruction_missed",
+            Self::ModelCalled => "model_called",
         }
     }
 }

@@ -7,8 +7,10 @@ mod interrupted_task;
 mod prelude;
 mod read_input;
 mod task_journal;
+mod task_limits;
 pub mod task_result;
 mod task_settings;
+mod text_page;
 pub mod tool_refusal;
 mod tool_refusal_messages;
 mod write_output;
@@ -41,8 +43,11 @@ mod file_check {
 mod runtime {
     pub mod agent_runtime;
     pub mod arbitration;
+    mod model_calls;
     pub mod pending_tools;
+    mod run_scope;
     mod run_state;
+    mod time_budget;
 }
 
 pub mod store {
@@ -59,6 +64,7 @@ pub mod store {
     pub(crate) mod instructions;
     pub(crate) mod intent_status;
     pub(crate) mod migrate;
+    pub(crate) mod model_calls;
     pub(crate) mod open_connection;
     pub(crate) mod sqlite_settings;
     pub(crate) mod store_error;
@@ -77,6 +83,7 @@ pub mod store {
     pub use approvals::{Claim, PreparedIntent, TaskSpec};
     pub use backup::BackupError;
     pub use event_kind::EVENT_TYPES;
+    pub use model_calls::ModelCallRecord;
     pub use sqlite_settings::{EVENT_PAGE_SIZE, TASK_PAGE_SIZE};
     pub use store_error::StoreError;
     pub use task_events::TaskEvent;
@@ -90,9 +97,10 @@ pub mod task {
         ArtifactState, FileTask, Progress, TaskError, TaskReport, run_file_task,
     };
     pub(crate) use crate::file_task::{ReadArgs, WriteArgs};
+    pub use crate::task_limits::TaskLimits;
     pub use crate::task_settings::{
-        FILE_LIMIT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, TASK_TIMEOUT,
-        WRITE_OUTPUT_DESCRIPTION, WRITE_OUTPUT_DONE, WRITE_OUTPUT_TOOL,
+        FILE_LIMIT, READ_INPUT_DESCRIPTION, READ_INPUT_TOOL, WRITE_OUTPUT_DESCRIPTION,
+        WRITE_OUTPUT_DONE, WRITE_OUTPUT_TOOL,
     };
     pub use agent_harness::CancellationToken;
 }

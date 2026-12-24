@@ -16,6 +16,7 @@ use tempfile::TempDir;
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const BOTH: &[&str] = &["read_input", "write_output"];
+const SOURCE_HASH: &str = "41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947d";
 const CONTENT: &str = r#"{"content":"result"}"#;
 
 struct Case {
@@ -47,11 +48,13 @@ impl Case {
             output: self.path("work/output"),
             expected: None,
             allowed_tools: tools.iter().map(|tool| (*tool).into()).collect(),
+            limits: Default::default(),
         };
         let spec = TaskSpec {
             workspace: self.path("work"),
             endpoint: "http://127.0.0.1:1/v1".into(),
             model: "fixture".into(),
+            model_parameters: Default::default(),
             task,
         };
         let mut store = TaskStore::open(&self.database())?;
@@ -82,11 +85,13 @@ fn report(store: &mut TaskStore, task_id: &str, tool: &str, result: ToolResult) 
         name: tool.into(),
         args: serde_json::Value::Null,
     };
+    let was_read = tool == "read_input" && result == ToolResult::Succeeded;
     let outcome = Outcome {
         turn: 0,
         call: &call,
         result,
         content: "source",
+        source_hash: was_read.then_some(SOURCE_HASH),
     };
     Ok(store.receipt(task_id, &outcome)?)
 }

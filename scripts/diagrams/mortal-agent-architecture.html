@@ -220,8 +220,8 @@
         cli 收命令，交給 agent crate 的任務流程（task.rs 的 run_file_task）組出
         AgentRuntime 去跑。AgentRuntime
         把事件交給能力、收回意圖，用固定規則仲裁後才執行。Planner
-        與兩個計畫工具（M8）已寫好，但 task.rs 目前只載入 Loop 與
-        ToolCalling。crate 是 Rust 可獨立編譯的套件。
+        與兩個計畫工具（M8）已寫好，但 task.rs 目前只載入
+        Loop、ToolCalling、TextToolCalls。crate 是 Rust 可獨立編譯的套件。
       </div>
       <div class="foot" style="left: 22px; top: 966px; width: 1356px">
         mortal agent｜第 1 頁／共 5
@@ -262,7 +262,7 @@
         <div class="body">
           <p>
             task.rs：輸入檢查（file_check）、組出
-            AgentRuntime、驗證結果；任務逾時 120 秒
+            AgentRuntime、驗證結果；時限與回合數由任務檔給，預設 120 秒、8 回合
           </p>
         </div>
       </div>
@@ -366,6 +366,10 @@
           <p>執行前先問能力的 forbids，再問 Hook</p>
           <p>Note 意圖存起來，併入下一次模型呼叫</p>
           <p>管回合上限、取消與待回報的工具呼叫</p>
+          <p>
+            模型暫時不能用就等一下再送，最多 4
+            次；時間快到時停用工具，請模型整理目前結果
+          </p>
         </div>
       </div>
       <div
@@ -379,10 +383,10 @@
           border: 2px solid #7a5212;
         "
       >
-        <b>Loop、ToolCalling</b>
+        <b>Loop、ToolCalling、TextToolCalls</b>
         <div class="body">
           <p>
-            已載入。把模型要的工具變成執行意圖，還有結果就再問模型；回合上限 8
+            已載入。把模型要的工具變成執行意圖；寫成文字的工具呼叫，請模型重送
           </p>
         </div>
       </div>

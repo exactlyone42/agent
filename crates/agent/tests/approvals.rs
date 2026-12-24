@@ -15,10 +15,12 @@ fn spec(tools: &[&str]) -> TaskSpec {
             output: workspace.join("output"),
             expected: Some("result".into()),
             allowed_tools: tools.iter().map(|tool| tool.to_string()).collect(),
+            limits: Default::default(),
         },
         workspace,
         endpoint: "http://127.0.0.1:1/v1".into(),
         model: "fixture-model".into(),
+        model_parameters: Default::default(),
     }
 }
 
@@ -99,6 +101,7 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
         call: &call,
         result: ToolResult::Succeeded,
         content: "written",
+        source_hash: None,
     };
     store.receipt(&id, &outcome)?;
     assert!(store.receipt(&id, &outcome).is_err());

@@ -102,6 +102,7 @@ fn task_code(error: &TaskError) -> ErrorCode {
         TaskError::InvalidInput => ErrorCode::SourceInvalid,
         TaskError::Input(_) => ErrorCode::SourceOpenFailed,
         TaskError::Harness(_) => ErrorCode::ModelRunFailed,
+        TaskError::OutOfQuota => ErrorCode::ModelQuotaExhausted,
         TaskError::Timeout => ErrorCode::TaskTimedOut,
         TaskError::State => ErrorCode::ToolStateInvalid,
         TaskError::MissingArtifact => ErrorCode::ArtifactMissing,

@@ -1,6 +1,6 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Capability, CapabilityContext, Event, Intent,
-    Message, Model, ModelError, MortalAgent, ToolSpec, Work,
+    Message, Model, ModelError, ModelReply, MortalAgent, ToolSpec, Work,
 };
 use agent_harness_capabilities::{Loop, ToolCalling};
 use serde_json::json;
@@ -12,9 +12,9 @@ use std::sync::{
 struct Fixed(Arc<AtomicUsize>);
 
 impl Model for Fixed {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         self.0.fetch_add(1, Ordering::SeqCst);
-        Ok(Message::call("c1", "count", json!({})))
+        Ok(Message::call("c1", "count", json!({})).into())
     }
 }
 

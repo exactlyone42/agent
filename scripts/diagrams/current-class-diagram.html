@@ -342,8 +342,8 @@
       >
         <i>«從任務檔讀入»</i><b>Request</b>
         <div>
-          <p>endpoint、model、task: FileTask</p>
-          <p>FileTask 內含 allowed_tools</p>
+          <p>endpoint、model、其他參數</p>
+          <p>FileTask 內含工具清單與上限</p>
         </div>
         <div><p>load(path)</p></div>
       </div>
@@ -389,11 +389,13 @@
         <i>«實作 Model»</i><b>OpenAi</b>
         <div>
           <p>endpoint、model</p>
-          <p>金鑰與逾時</p>
+          <p>金鑰、逾時與其他參數</p>
         </div>
         <div>
           <p>new(...)</p>
-          <p>complete(...)：送請求、解析回覆</p>
+          <p>complete(...)：送請求、解析回覆與用量</p>
+          <p>結果和呼叫的順序不合就不送</p>
+          <p>錯誤分成：連不到、暫時不能用、額度用完、被拒絕、回覆壞掉</p>
           <p>Message、ToolSpec 轉成 OpenAI 格式</p>
         </div>
       </div>
@@ -415,7 +417,7 @@
         </div>
         <div>
           <p>start_spec、take_over、begin_again、finish</p>
-          <p>save_message、queue_instruction、take_instructions</p>
+          <p>save_message、save_model_call、take_instructions</p>
           <p>status、events、list、result、request_cancel</p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
           <p>TaskApprovals 實作 ApprovalStore，組成 TaskGate</p>
@@ -431,12 +433,9 @@
           <p>file_check：輸入檢查、結果驗證</p>
         </div>
         <div>
-          <p>
-            run_file_task：組出 AgentRuntime，載入 Loop、ToolCalling；上限 120
-            秒
-          </p>
-          <p>ReadInput、WriteOutput 實作 Tool</p>
-          <p>TaskJournal 實作 Hook：存對話、取補充指令，准駁交給 TaskGate</p>
+          <p>run_file_task：組出 AgentRuntime；上限由 TaskLimits 給</p>
+          <p>工具：ReadInput、WriteOutput</p>
+          <p>TaskJournal 實作 Hook：存對話與模型呼叫，准駁交給 TaskGate</p>
         </div>
       </div>
       <div
@@ -453,6 +452,8 @@
           <p>run：從對話開始或接續</p>
           <p>回覆先交給 Hook 存好，才執行工具</p>
           <p>執行前先問 forbids，再問 Hook</p>
+          <p>ModelCalls：暫時的錯誤最多送 4 次</p>
+          <p>TimeBudget：快到期就停用工具，請模型整理</p>
         </div>
       </div>
       <div
@@ -520,8 +521,11 @@
         class="box"
         style="left: 1200px; top: 766px; width: 312px; height: 186px"
       >
-        <i>«實作 Capability；已載入»</i><b>ToolCalling</b>
-        <div><p>on_event：模型要的每個工具，各提一個執行意圖</p></div>
+        <i>«實作 Capability；已載入»</i><b>ToolCalling、TextToolCalls</b>
+        <div>
+          <p>ToolCalling：模型要的每個工具，各提一個執行意圖</p>
+          <p>TextToolCalls：工具呼叫寫成文字時請模型重送，最多 2 次</p>
+        </div>
       </div>
       <div
         class="box unused"
@@ -575,6 +579,7 @@
           <p>on_dispatch：執行前</p>
           <p>on_outcome：執行後</p>
           <p>on_message：存對話</p>
+          <p>on_model_call：記用量</p>
           <p>instructions：取補充指令</p>
         </div>
       </div>
@@ -636,6 +641,7 @@
           <p>RunOutput：messages、result</p>
           <p>StopReason：七種停止原因</p>
           <p>RunError、ModelError、ToolError</p>
+          <p>ModelReply、Usage、ToolOutput</p>
         </div>
       </div>
       <div
@@ -645,7 +651,7 @@
         <b>Model（trait）</b>
         <div>
           <p>complete(messages, tools)</p>
-          <p>→ 模型回覆</p>
+          <p>→ ModelReply：回覆與用量</p>
         </div>
       </div>
       <div
@@ -680,7 +686,7 @@
       </div>
       <div class="label" style="left: 410px; top: 704px">掛成 Hook</div>
       <div class="label" style="left: 1012px; top: 704px">
-        組裝時載入 Loop、ToolCalling
+        組裝時載入三個能力
       </div>
       <div class="label" style="left: 180px; top: 1186px">實作 Hook</div>
       <div class="label" style="left: 530px; top: 1186px">實作 Capability</div>

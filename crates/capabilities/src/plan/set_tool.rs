@@ -57,6 +57,6 @@ impl Tool for PlanSetTool {
     }
 
     fn call(&self, args: Value) -> ToolFuture<'_> {
-        Box::pin(async move { self.apply(args) })
+        Box::pin(async move { self.apply(args).map(Into::into) })
     }
 }

@@ -1,6 +1,7 @@
 use agent_harness::{
-    AgentId, AgentIdentity, CancellationToken, Hook, Message, Model, ModelError, MortalAgent,
-    Outcome, OutcomeAction, RunError, RunOutput, Tool, ToolCall, ToolFuture, ToolResult, ToolSpec,
+    AgentId, AgentIdentity, CancellationToken, Hook, Message, Model, ModelError, ModelFailure,
+    ModelReply, MortalAgent, Outcome, OutcomeAction, RunError, RunOutput, Tool, ToolCall,
+    ToolFuture, ToolResult, ToolSpec,
 };
 use agent_harness_capabilities::{Loop, ToolCalling};
 use agent_platform_agent::agent_runtime::AgentRuntime;
@@ -22,10 +23,12 @@ struct Script {
 }
 
 impl Model for Script {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         self.log.lock().unwrap().push("ask");
         let reply = self.replies.lock().unwrap().pop_front();
-        reply.ok_or_else(|| ModelError("the script is empty".into()))
+        reply
+            .map(Into::into)
+            .ok_or_else(|| ModelError::new(ModelFailure::BadReply, "the script is empty"))
     }
 }
 
@@ -43,7 +46,7 @@ impl Tool for Count {
     fn call(&self, _: Value) -> ToolFuture<'_> {
         Box::pin(async move {
             self.0.lock().unwrap().push("run");
-            Ok(COUNTED.into())
+            Ok(COUNTED.to_owned().into())
         })
     }
 }

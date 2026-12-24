@@ -64,7 +64,7 @@ impl Tool for WriteOutput {
         Box::pin(async move {
             let args = serde_json::from_value::<WriteArgs>(args)
                 .map_err(|_| ToolRefusal::InvalidArguments)?;
-            self.write(args)
+            self.write(args).map(Into::into)
         })
     }
 }
@@ -74,7 +74,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn refusal(result: Result<String, ToolError>) -> Option<String> {
+    fn refusal<T>(result: Result<T, ToolError>) -> Option<String> {
         result.err().map(|error| error.to_string())
     }
 

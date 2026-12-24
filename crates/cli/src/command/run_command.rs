@@ -16,6 +16,7 @@ pub async fn run_command(locale: Locale, path: &Path) -> Result<ExitCode, Messag
         workspace,
         endpoint: request.endpoint.into(),
         model: request.model,
+        model_parameters: request.model_parameters,
         task: request.task,
     };
     let mut store = open_store(StoreAccess::Create)?;

@@ -1,7 +1,7 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.5",
+    "contract_version": "1.6",
     "commands": [
       "--help",
       "version",
@@ -33,7 +33,8 @@
       "outcome_unknown",
       "resumed",
       "instruction_added",
-      "instruction_missed"
+      "instruction_missed",
+      "model_called"
     ],
     "error_codes": [
       "invalid_arguments",
@@ -80,6 +81,7 @@
       "source_invalid",
       "source_open_failed",
       "model_run_failed",
+      "model_quota_exhausted",
       "task_timed_out",
       "tool_state_invalid",
       "artifact_missing",
@@ -115,7 +117,7 @@
     "recorded_state": "succeeded",
     "state": "succeeded",
     "artifact_created": true,
-    "last_seq": 8,
+    "last_seq": 11,
     "updated_at": "*"
   },
   "events": [
@@ -128,7 +130,8 @@
       "event_type": "started",
       "created_at": "*",
       "related_id": null,
-      "tool_name": null
+      "tool_name": null,
+      "model_call": null
     },
     {
       "event_id": "*",
@@ -136,10 +139,17 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 2,
-      "event_type": "approval_granted",
+      "event_type": "model_called",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "read_input"
+      "tool_name": null,
+      "model_call": {
+        "outcome": "replied",
+        "attempt": 1,
+        "duration_ms": 0,
+        "input_tokens": 1,
+        "output_tokens": 1
+      }
     },
     {
       "event_id": "*",
@@ -147,10 +157,11 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 3,
-      "event_type": "tool_dispatched",
+      "event_type": "approval_granted",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "read_input"
+      "tool_name": "read_input",
+      "model_call": null
     },
     {
       "event_id": "*",
@@ -158,10 +169,11 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 4,
-      "event_type": "tool_succeeded",
+      "event_type": "tool_dispatched",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "read_input"
+      "tool_name": "read_input",
+      "model_call": null
     },
     {
       "event_id": "*",
@@ -169,10 +181,11 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 5,
-      "event_type": "approval_granted",
+      "event_type": "tool_succeeded",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "write_output"
+      "tool_name": "read_input",
+      "model_call": null
     },
     {
       "event_id": "*",
@@ -180,10 +193,17 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 6,
-      "event_type": "tool_dispatched",
+      "event_type": "model_called",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "write_output"
+      "tool_name": null,
+      "model_call": {
+        "outcome": "replied",
+        "attempt": 1,
+        "duration_ms": 0,
+        "input_tokens": 1,
+        "output_tokens": 1
+      }
     },
     {
       "event_id": "*",
@@ -191,10 +211,11 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 7,
-      "event_type": "tool_succeeded",
+      "event_type": "approval_granted",
       "created_at": "*",
       "related_id": "*",
-      "tool_name": "write_output"
+      "tool_name": "write_output",
+      "model_call": null
     },
     {
       "event_id": "*",
@@ -202,10 +223,53 @@
       "schema_version": 0,
       "generation": 1,
       "seq": 8,
+      "event_type": "tool_dispatched",
+      "created_at": "*",
+      "related_id": "*",
+      "tool_name": "write_output",
+      "model_call": null
+    },
+    {
+      "event_id": "*",
+      "task_id": "*",
+      "schema_version": 0,
+      "generation": 1,
+      "seq": 9,
+      "event_type": "tool_succeeded",
+      "created_at": "*",
+      "related_id": "*",
+      "tool_name": "write_output",
+      "model_call": null
+    },
+    {
+      "event_id": "*",
+      "task_id": "*",
+      "schema_version": 0,
+      "generation": 1,
+      "seq": 10,
+      "event_type": "model_called",
+      "created_at": "*",
+      "related_id": "*",
+      "tool_name": null,
+      "model_call": {
+        "outcome": "replied",
+        "attempt": 1,
+        "duration_ms": 0,
+        "input_tokens": 1,
+        "output_tokens": 1
+      }
+    },
+    {
+      "event_id": "*",
+      "task_id": "*",
+      "schema_version": 0,
+      "generation": 1,
+      "seq": 11,
       "event_type": "succeeded",
       "created_at": "*",
       "related_id": null,
-      "tool_name": null
+      "tool_name": null,
+      "model_call": null
     }
   ],
   "list": {
@@ -215,7 +279,7 @@
     "recorded_state": "succeeded",
     "state": "succeeded",
     "artifact_created": true,
-    "last_seq": 8,
+    "last_seq": 11,
     "updated_at": "*",
     "workspace": "*"
   },
@@ -224,6 +288,7 @@
     "state": "succeeded",
     "recorded_state": "succeeded",
     "verification": "verified",
+    "assistant_message": "done",
     "files": [
       {
         "path": "*",

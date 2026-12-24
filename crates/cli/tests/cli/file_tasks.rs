@@ -1,7 +1,7 @@
 use crate::file_task_run::FileTaskRun;
 use crate::run_each::run_each;
 
-const CASES: [(&str, i32); 18] = [
+const CASES: [(&str, i32); 19] = [
     ("correct", 0),
     ("wrong", 1),
     ("missing", 1),
@@ -20,6 +20,7 @@ const CASES: [(&str, i32); 18] = [
     ("reused_call_id", 0),
     ("receipt_failed", 1),
     ("write_failed", 1),
+    ("broken_arguments", 0),
 ];
 
 #[test]

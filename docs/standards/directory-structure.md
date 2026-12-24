@@ -109,13 +109,13 @@
 
 `docs/` 根目錄不放檔案，每份文件必須在下面五個資料夾之一；新增分類要先取得使用者同意（使用者 2026-11-18 要求文件要分類；2026-11-20 同意新增 `run-history/`，跑題記錄不放 `research/`）。
 
-| 資料夾         | 放什麼                                                           | 目前的檔案                                                                                                        |
-| -------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `design/`      | 設計、取捨與使用方式：每個部件做什麼、為什麼這樣做               | `architecture.md`、`mortal-agent.md`、`agent-method.md`、`knowledge-plan.md`、`cli.md`                            |
-| `standards/`   | 規範與紀錄：品質要求、目錄地圖、記事格式、變異測試例外與既有債務 | `engineering-standards.md`、`directory-structure.md`、`records.md`、`mutation-equivalents.md`、`mutation-debt.md` |
-| `research/`    | 研究與評測：來源查證、驗收案例                                   | `sources.md`、`evaluation.md`、`task-splitting.md`                                                                |
-| `run-history/` | 跑題記錄：每次評測的模型、分數、沒過的檢查、耗時與失敗原因       | `ple-runs.md`                                                                                                     |
-| `diagrams/`    | 圖形成品與圖文版 PDF：現況圖、目標圖、計畫的圖文版               | 現況與目標的架構圖與類別圖、`PLAN.pdf`                                                                            |
+| 資料夾         | 放什麼                                                                      | 目前的檔案                                                                                                        |
+| -------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `design/`      | 設計、取捨與使用方式：每個部件做什麼、為什麼這樣做                          | `architecture.md`、`mortal-agent.md`、`agent-method.md`、`knowledge-plan.md`、`cli.md`                            |
+| `standards/`   | 規範與紀錄：品質要求、目錄地圖、記事格式、變異測試例外與既有債務            | `engineering-standards.md`、`directory-structure.md`、`records.md`、`mutation-equivalents.md`、`mutation-debt.md` |
+| `research/`    | 研究與評測：來源查證、驗收案例                                              | `sources.md`、`evaluation.md`、`task-splitting.md`                                                                |
+| `run-history/` | 跑題與實測記錄：每次評測的模型、分數與失敗原因，以及連真 Gateway 的實測結果 | `ple-runs.md`、`gateway-runs.md`                                                                                  |
+| `diagrams/`    | 圖形成品與圖文版 PDF：現況圖、目標圖、計畫的圖文版                          | 現況與目標的架構圖與類別圖、`PLAN.pdf`                                                                            |
 
 ## 檔案與命名
 

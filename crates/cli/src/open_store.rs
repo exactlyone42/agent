@@ -30,6 +30,23 @@ pub fn open_task_folder(spec: &TaskSpec) -> Result<Option<TaskFolder>, Message> 
         .map_err(|_| Message::FolderRejected(folder.clone()))
 }
 
+pub fn check_output(spec: &TaskSpec) -> Result<(), Message> {
+    let Some(output) = &spec.task.output else {
+        return Ok(());
+    };
+    let state = state_directory()?
+        .canonicalize()
+        .map_err(|_| Message::StateDirMissing)?;
+    let folder = output
+        .ancestors()
+        .skip(1)
+        .find_map(|path| path.canonicalize().ok());
+    if folder.is_some_and(|folder| folder.starts_with(state)) {
+        return Err(Message::OutputRejected(output.clone()));
+    }
+    Ok(())
+}
+
 pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
     let create = access == StoreAccess::Create;
     let directory = state_directory()?;

@@ -27,6 +27,7 @@ pub enum ModelFailure {
     Unreachable,
     Unavailable,
     OutOfQuota,
+    KeyRejected,
     Refused,
     BadReply,
     TimedOut,

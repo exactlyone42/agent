@@ -34,6 +34,7 @@ impl TaskStore {
     }
 
     pub fn begin_again(&mut self, task_id: &str, generation: i64) -> Result<i64, StoreError> {
+        self.locks.take_run_slot()?;
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;

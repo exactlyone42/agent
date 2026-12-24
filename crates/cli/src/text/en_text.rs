@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn en_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq] [{OPTION_FOLLOW}]\n       {APP_NAME} {COMMAND_LIST} [last-task-id-of-the-previous-page]\n       {APP_NAME} {COMMAND_RESULT} <task-id>\n       {APP_NAME} {COMMAND_CANCEL} <task-id>\n       {APP_NAME} {COMMAND_RESUME} <task-id>\n       {APP_NAME} {COMMAND_INSTRUCT} <task-id> <text>\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page, or add {OPTION_FOLLOW} to keep printing until the task ends.\n{COMMAND_LIST} returns at most {TASK_PAGE_SIZE} tasks per call, the latest update first.\n{COMMAND_RESULT} prints the content of the file that the task wrote.\n{COMMAND_CANCEL} stops a task from another terminal; a write that has already started is finished first.\n{COMMAND_RESUME} continues a task whose process ended before the task did; finished steps are not done again.\n{COMMAND_INSTRUCT} adds text to a task that has not ended; the model reads it at its next request.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
+            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq] [{OPTION_FOLLOW}]\n       {APP_NAME} {COMMAND_LIST} [last-task-id-of-the-previous-page]\n       {APP_NAME} {COMMAND_RESULT} <task-id>\n       {APP_NAME} {COMMAND_CANCEL} <task-id>\n       {APP_NAME} {COMMAND_RESUME} <task-id>\n       {APP_NAME} {COMMAND_INSTRUCT} <task-id> <text>\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page, or add {OPTION_FOLLOW} to keep printing until the task ends.\n{COMMAND_LIST} returns at most {TASK_PAGE_SIZE} tasks per call, the latest update first.\n{COMMAND_RESULT} prints the content of the file that the task wrote.\n{COMMAND_CANCEL} stops a task from another terminal; a write that has already started is finished first.\n{COMMAND_RESUME} continues a task whose process ended before the task did; finished steps are not done again.\n{COMMAND_INSTRUCT} adds text to a task that has not ended; the model reads it at its next request.\nThis is a development entry point that only connects to model services on this computer or on a host listed in {SETTINGS_FILE}; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} must not be empty"),
         Message::NoUserDataDir => {
@@ -30,11 +30,17 @@ pub fn en_text(message: &Message) -> String {
         Message::OutputFailed => "Could not write the result".into(),
         Message::TaskFileOpenFailed => "Could not open the task file".into(),
         Message::TaskFileReadFailed => "Could not read the task file".into(),
-        Message::TaskFileTooLarge => format!("The task file is larger than {TASK_FILE_LIMIT_KIB} KiB"),
-        Message::TaskFileInvalid => {
-            "The task JSON is malformed or contains unknown fields".into()
+        Message::TaskFileTooLarge => {
+            format!("The task file is larger than {TASK_FILE_LIMIT_KIB} KiB")
         }
-        Message::EndpointRejected => "Only an explicit local IP model endpoint and a non-empty model name are accepted; the URL must not carry credentials or query parameters".into(),
+        Message::TaskFileInvalid => "The task JSON is malformed or contains unknown fields".into(),
+        Message::EndpointRejected => format!(
+            "This model endpoint cannot be used: a local endpoint needs an explicit IP; any other host needs https, and its name must first be listed under gateway_hosts in {SETTINGS_FILE} in the state folder; the model name must not be empty, and the URL must not carry credentials or query parameters"
+        ),
+        Message::SettingsInvalid(path) => format!(
+            "The settings file cannot be used: {}. It must be a regular file of at most 64 KiB that holds only gateway_hosts, and each entry must be a host name alone",
+            path.display()
+        ),
         Message::ApiKeyInvalid => format!("{API_KEY_ENV} is not valid text"),
         Message::ModelClientFailed => "Could not create the model client".into(),
         Message::InterruptHandlerFailed => {
@@ -50,8 +56,12 @@ pub fn en_text(message: &Message) -> String {
             "The task folder cannot be used: {}. It must be an existing folder that you can read, not a link; it must not hold the task file, and neither it nor the state folder may be inside the other",
             path.display()
         ),
+        Message::OutputRejected(path) => format!(
+            "The artifact cannot be written here: {}. The state folder is only for task records and settings, so choose another place",
+            path.display()
+        ),
         Message::Store(error) => en_store_text(error).into(),
-        Message::Task(error) => en_task_text(error).into(),
+        Message::Task(error) => en_task_text(error),
         Message::FinishUnconfirmed(error) => format!(
             "{}; the task result is unconfirmed, so do not simply rerun it",
             en_store_text(error)

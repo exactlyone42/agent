@@ -345,7 +345,7 @@
           <p>endpoint、model、其他參數</p>
           <p>FileTask 內含工作資料夾、工具清單與上限</p>
         </div>
-        <div><p>load(path)</p></div>
+        <div><p>load(path)：查主機清單</p></div>
       </div>
       <div
         class="box"
@@ -395,7 +395,9 @@
           <p>new(...)</p>
           <p>complete(...)：送請求、解析回覆與用量</p>
           <p>結果和呼叫的順序不合就不送</p>
-          <p>錯誤分成：連不到、暫時不能用、額度用完、被拒絕、回覆壞掉</p>
+          <p>
+            錯誤分成：連不到、暫時不能用、額度用完、金鑰無效、被拒絕、回覆壞掉
+          </p>
           <p>Message、ToolSpec 轉成 OpenAI 格式</p>
         </div>
       </div>
@@ -413,7 +415,7 @@
         <i>«task_approval 模組：接任務庫»</i><b>TaskStore、TaskApprovals</b>
         <div>
           <p>TaskStore：SQLite 任務庫第 4 版；升級前先備份</p>
-          <p>TaskLocks：每個任務一個檔案鎖，只准一個程序執行</p>
+          <p>TaskLocks：每個任務一個檔案鎖；同時最多 4 個任務</p>
         </div>
         <div>
           <p>start_spec、take_over、begin_again、finish</p>

@@ -17,6 +17,9 @@ pub fn en_store_text(error: &StoreError) -> &'static str {
         StoreError::Lock(_) => {
             "The task lock file could not be created or checked, so it is unknown whether another process is running the task. Check that locks in the state folder is a folder you can read and write"
         }
+        StoreError::TooManyTasks => {
+            "The limit of 4 tasks running at the same time is reached, so nothing was started; try again after one of them ends"
+        }
         StoreError::Finished => "The task has ended, so it can no longer be continued or changed",
         StoreError::OutcomeUnknown => {
             "The task was writing when it stopped, so it is unknown whether the write was completed. It is not repeated automatically; check the records and the artifact"

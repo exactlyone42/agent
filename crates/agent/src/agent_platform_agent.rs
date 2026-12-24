@@ -76,6 +76,7 @@ pub mod store {
     pub(crate) mod migrate;
     pub(crate) mod model_calls;
     pub(crate) mod open_connection;
+    mod run_slot;
     pub(crate) mod sqlite_settings;
     pub(crate) mod store_error;
     pub(crate) mod stored_versions;

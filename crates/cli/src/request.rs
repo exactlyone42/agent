@@ -1,10 +1,9 @@
 use crate::prelude::*;
-use crate::{settings::SCHEME_HTTP, settings::SCHEME_HTTPS, settings::TASK_FILE_LIMIT};
+use crate::settings::{SCHEME_HTTP, SCHEME_HTTPS, TASK_FILE_LIMIT};
+use crate::user_settings::listed_gateways;
 use agent_harness_openai::RESERVED_PARAMETERS;
-use agent_platform_agent::{input::open_checked, store::TaskSpec, task::FileTask};
-use serde::Deserialize;
+use agent_platform_agent::{store::TaskSpec, task::FileTask};
 use serde_json::{Map, Value};
-use std::io::Read;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -61,8 +60,7 @@ impl Request {
             Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
             _ => false,
         };
-        if !loopback
-            || !matches!(self.endpoint.scheme(), SCHEME_HTTP | SCHEME_HTTPS)
+        if !matches!(self.endpoint.scheme(), SCHEME_HTTP | SCHEME_HTTPS)
             || !self.endpoint.username().is_empty()
             || self.endpoint.password().is_some()
             || self.endpoint.query().is_some()
@@ -71,6 +69,15 @@ impl Request {
         {
             return Err(Message::EndpointRejected);
         }
-        Ok(())
+        if loopback {
+            return Ok(());
+        }
+        if self.endpoint.scheme() == SCHEME_HTTPS
+            && let Some(host) = self.endpoint.host()
+            && listed_gateways()?.iter().any(|listed| *listed == host)
+        {
+            return Ok(());
+        }
+        Err(Message::EndpointRejected)
     }
 }

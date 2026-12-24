@@ -116,6 +116,8 @@ pub enum TaskError {
     Harness(#[source] RunError),
     #[error("the model service has no quota left")]
     OutOfQuota,
+    #[error("the model service did not accept the key")]
+    KeyRejected,
     #[error("the task timed out")]
     Timeout,
     #[error("the tool state is invalid, so the artifact cannot be confirmed")]
@@ -242,6 +244,9 @@ fn failed_run(error: RunError, artifact_created: bool) -> TaskError {
         RunError::TimedOut => TaskError::Timeout,
         RunError::Model(error) if error.failure == ModelFailure::OutOfQuota => {
             TaskError::OutOfQuota
+        }
+        RunError::Model(error) if error.failure == ModelFailure::KeyRejected => {
+            TaskError::KeyRejected
         }
         error => TaskError::Harness(error),
     }

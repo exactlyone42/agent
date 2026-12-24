@@ -61,6 +61,7 @@ fn failure_name(failure: ModelFailure) -> &'static str {
         ModelFailure::Unreachable => "unreachable",
         ModelFailure::Unavailable => "unavailable",
         ModelFailure::OutOfQuota => "out_of_quota",
+        ModelFailure::KeyRejected => "key_rejected",
         ModelFailure::Refused => "refused",
         ModelFailure::BadReply => "bad_reply",
         ModelFailure::TimedOut => "timed_out",

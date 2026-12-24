@@ -55,11 +55,16 @@ fn a_failure_has_one_code_in_both_languages() {
         (&["status", "absent"], "task_not_found"),
         (&["events", "absent", "-1"], "negative_event_position"),
     ];
-    run_each(cases, |(args, code)| {
+    let check = |(args, code): (&[&str], &str)| {
         let chinese = failure(&case, args, TRADITIONAL_CHINESE);
         let english = failure(&case, args, ENGLISH);
         assert_eq!(chinese.error_code(), code);
         assert_eq!(english.error_code(), code);
         assert_ne!(chinese.stderr, english.stderr);
-    });
+    };
+    run_each(cases, check);
+    let locks = case.state().join("locks");
+    std::fs::remove_dir_all(&locks).expect("lock folder");
+    std::fs::write(&locks, "").expect("a file in its place");
+    check((&["run", "no_source.json"], "task_lock_failed"));
 }

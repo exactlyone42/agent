@@ -3,11 +3,9 @@ use agent_platform_agent::{
     task::{ArtifactState, TaskError, TaskReport},
 };
 use rusqlite::Connection;
-use std::{collections::BTreeSet, path::PathBuf, time::Instant};
+use std::{collections::BTreeSet, time::Instant};
 
-fn database_path() -> PathBuf {
-    std::env::temp_dir().join(format!("agent-store-{}.sqlite3", uuid::Uuid::new_v4()))
-}
+const DATABASE: &str = "tasks.sqlite3";
 
 fn verified() -> Result<TaskReport, TaskError> {
     Ok(TaskReport {
@@ -18,7 +16,8 @@ fn verified() -> Result<TaskReport, TaskError> {
 
 #[test]
 fn results_and_ordered_events_survive_reopen() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     for (result, state) in [
         (verified(), "succeeded"),
         (
@@ -93,13 +92,13 @@ fn results_and_ordered_events_survive_reopen() -> Result<(), Box<dyn std::error:
             Err(StoreError::NotFound)
         ));
     }
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let task_id = store.start()?.0;
     let connection = Connection::open(&path)?;
@@ -117,9 +116,6 @@ fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::
     connection.execute_batch("DROP TRIGGER reject_event")?;
     store.finish(&task_id, 1, &verified())?;
     assert_eq!(store.events(&task_id, 0)?.len(), 2);
-    drop(connection);
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
@@ -138,7 +134,8 @@ fn published_event_types_match_the_list_of_version_three() {
 
 #[test]
 fn competing_writer_times_out_without_partial_record() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let connection = Connection::open(&path)?;
     connection.execute_batch("BEGIN IMMEDIATE")?;
@@ -154,16 +151,14 @@ fn competing_writer_times_out_without_partial_record() -> Result<(), Box<dyn std
     let reopened = TaskStore::open(&path)?;
     assert_eq!(reopened.status(&id)?.recorded_state, "running");
     assert_eq!(reopened.events(&id, 0)?.len(), 1);
-    drop(reopened);
-    drop(connection);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn read_only_connection_never_creates_or_changes_task_data()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     assert!(TaskStore::read(&path).is_err());
     assert!(!path.exists());
     let mut writer = TaskStore::open(&path)?;
@@ -182,16 +177,14 @@ fn read_only_connection_never_creates_or_changes_task_data()
     assert_eq!(reader.status(&id)?.recorded_state, "running");
     writer.finish(&id, 1, &verified())?;
     assert_eq!(reader.status(&id)?.recorded_state, "succeeded");
-    drop(reader);
-    drop(writer);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn event_pages_are_bounded_and_use_the_task_sequence_index()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let id = store.start()?.0;
     let connection = Connection::open(&path)?;
@@ -220,15 +213,13 @@ fn event_pages_are_bounded_and_use_the_task_sequence_index()
         rusqlite::params![id, 100], |r| r.get(3))?;
     assert!(plan.contains("SEARCH events USING INDEX"), "{plan}");
     assert!(!plan.contains("SCAN"), "{plan}");
-    drop(connection);
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn concurrent_results_cannot_overwrite_each_other() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let id = store.start()?.0;
     let competitor = TaskStore::open(&path)?;
@@ -252,15 +243,14 @@ fn concurrent_results_cannot_overwrite_each_other() -> Result<(), Box<dyn std::e
     let events = store.events(&id, 0)?;
     assert_eq!(events.len(), 2);
     assert_eq!(events[1].event_type, state);
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn read_only_query_survives_exit_before_wal_configuration() -> Result<(), Box<dyn std::error::Error>>
 {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let id = store.start()?.0;
     drop(store);
@@ -270,8 +260,6 @@ fn read_only_query_survives_exit_before_wal_configuration() -> Result<(), Box<dy
     let reader = TaskStore::read(&path)?;
     assert_eq!(reader.status(&id)?.recorded_state, "running");
     assert_eq!(reader.events(&id, 0)?.len(), 1);
-    drop(reader);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
@@ -282,7 +270,8 @@ fn foreign_and_newer_databases_are_not_migrated() -> Result<(), Box<dyn std::err
         "PRAGMA application_id=42",
         "CREATE TABLE unrelated (value TEXT)",
     ] {
-        let path = database_path();
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join(DATABASE);
         let connection = Connection::open(&path)?;
         connection.execute_batch(setup)?;
         assert!(matches!(
@@ -297,8 +286,6 @@ fn foreign_and_newer_databases_are_not_migrated() -> Result<(), Box<dyn std::err
         assert_eq!(tasks, 0);
         let mode: String = connection.pragma_query_value(None, "journal_mode", |r| r.get(0))?;
         assert_eq!(mode, "delete");
-        drop(connection);
-        std::fs::remove_file(path)?;
     }
     Ok(())
 }
@@ -306,14 +293,13 @@ fn foreign_and_newer_databases_are_not_migrated() -> Result<(), Box<dyn std::err
 #[cfg(unix)]
 #[test]
 fn symlinked_database_is_never_opened() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     TaskStore::open(&path)?;
-    let link = database_path();
+    let link = directory.path().join("link.sqlite3");
     std::os::unix::fs::symlink(&path, &link)?;
     assert!(TaskStore::open(&link).is_err());
     assert!(TaskStore::read(&link).is_err());
     assert!(TaskStore::write(&link).is_err());
-    std::fs::remove_file(link)?;
-    std::fs::remove_file(path)?;
     Ok(())
 }

@@ -64,6 +64,8 @@ mod source_replaced;
 #[cfg(unix)]
 mod state_links_rejected;
 #[cfg(target_os = "linux")]
+mod stop_around_write;
+#[cfg(target_os = "linux")]
 mod store_upgrade;
 #[cfg(unix)]
 mod sync_pipes;

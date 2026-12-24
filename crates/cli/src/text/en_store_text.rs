@@ -11,6 +11,12 @@ pub fn en_store_text(error: &StoreError) -> &'static str {
         StoreError::Conflict => {
             "The task record has changed; do not save a result from a stale state or run it again"
         }
+        StoreError::Busy => {
+            "Another process is running this task; wait for it to end, or stop it first"
+        }
+        StoreError::Lock(_) => {
+            "The task lock file could not be created or checked, so it is unknown whether another process is running the task. Check that locks in the state folder is a folder you can read and write"
+        }
         StoreError::InvalidCursor => "The event position must not be negative",
         StoreError::InvalidSpec => {
             "The task specification is outside the limits, so it cannot continue"

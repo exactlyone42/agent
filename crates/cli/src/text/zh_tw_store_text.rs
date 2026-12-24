@@ -9,6 +9,10 @@ pub fn zh_tw_store_text(error: &StoreError) -> &'static str {
         }
         StoreError::NotFound => "找不到任務",
         StoreError::Conflict => "任務紀錄已變動，不可用舊狀態保存結果或重複執行",
+        StoreError::Busy => "另一個程序正在執行這個任務；請等它結束，或先停止它",
+        StoreError::Lock(_) => {
+            "無法建立或檢查任務的鎖檔，所以不能確認有沒有別的程序在執行；請確認狀態資料夾裡的 locks 是可讀寫的資料夾"
+        }
         StoreError::InvalidCursor => "事件位置不可小於零",
         StoreError::InvalidSpec => "任務規格不符合限制，不能繼續執行",
         StoreError::InvalidToolCall => "工具名稱或參數不符合限制",

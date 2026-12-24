@@ -6,8 +6,8 @@ pub fn stored_result(case: &Case, task_id: &str) -> (Value, Vec<Value>) {
     assert_eq!(status_run.code(), Some(0), "{}", status_run.stderr);
     let status: Value = serde_json::from_str(&status_run.stdout).expect("status json");
     assert_eq!(
-        status_run.stderr.contains("最後保存的狀態"),
-        status["recorded_state"] == "running"
+        status_run.stderr.contains("任務已中斷"),
+        status["state"] == "interrupted"
     );
     let events_run = case.run(&["events", task_id, "0"]);
     assert_eq!(events_run.code(), Some(0), "{}", events_run.stderr);

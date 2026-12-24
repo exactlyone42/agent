@@ -7,6 +7,7 @@ pub(crate) const FIRST_SCHEMA_VERSION: i64 = 1;
 pub(crate) const SCHEMA_VERSION: i64 = 4;
 pub(crate) const MIN_SQLITE_VERSION: i32 = 3_051_003;
 pub(crate) const BUSY_TIMEOUT: Duration = Duration::from_millis(500);
+pub(crate) const LOCK_DIRECTORY: &str = "locks";
 pub(crate) const MAX_SPEC_BYTES: usize = 131_072;
 pub(crate) const FIRST_SEQ: i64 = 1;
 pub(crate) const USES_AVAILABLE: i64 = 1;

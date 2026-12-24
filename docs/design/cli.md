@@ -36,7 +36,7 @@ CLI（命令列程式）目前能做的事：在你明確授權後，讓 AI 模�
 
 ### 先查版本
 
-呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.1`。
+呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.2`。
 
 | 遇到的情況                        | 呼叫端該做的事                                                     |
 | --------------------------------- | ------------------------------------------------------------------ |
@@ -71,11 +71,12 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 | `--help`                       | 無                                                      | 用法文字，不是 JSON                                                                                                                                      | 0            |
 | `version`                      | 無；不讀寫狀態資料夾                                    | 上表的一行 JSON                                                                                                                                          | 0、1         |
 | `run <任務.json>`              | 任務檔，格式見「如何執行」；金鑰只從 `AGENT_API_KEY` 讀 | 第一行：`state`（固定是 `running`）、`task_id`；最後一行，完成：`artifact`、`assistant_message`、`task_id`；取消：`artifact_created`、`state`、`task_id` | 0、1、2、130 |
-| `status <任務編號>`            | 任務編號                                                | 一行：`task_id`、`schema_version`、`generation`、`recorded_state`、`artifact_created`、`last_seq`、`updated_at`                                          | 0、1         |
+| `status <任務編號>`            | 任務編號                                                | 一行：`task_id`、`schema_version`、`generation`、`state`、`recorded_state`、`artifact_created`、`last_seq`、`updated_at`                                 | 0、1         |
 | `events <任務編號> [已讀序號]` | 任務編號；已讀序號省略時是 0                            | 每筆事件一行，最多 100 筆，依 `seq` 由小到大；沒有事件就沒有輸出                                                                                         | 0、1         |
 
 - `artifact` 是 `verified`（內容與 `expected` 相同，結束碼 0）或 `awaiting_review`（沒有 `expected` 可比對，結束碼 2）。
 - `state` 與 `recorded_state` 是 `running`、`succeeded`、`needs_review`、`failed`、`cancelled`、`outcome_unknown` 之一。舊任務還可能是 `waiting_approval`（當時在等人工批准）；現在的程式不能接續它，要另開新任務。
+- `status` 的 `state` 還可能是 `interrupted`（已中斷）：紀錄寫著執行中，但執行它的程序已經不在。這時 `recorded_state` 仍是 `running`，因為沒有程式來得及存下結果。要知道任務現在的情況就看 `state`；`recorded_state` 只是最後存下的紀錄。
 - `run` 記錄好任務後，立刻印出第一行，內容是任務編號。呼叫端讀到這一行，就能用 `status`、`events` 查這個任務；之後不論成功、失敗或程式中斷，編號都已經拿到。還沒建立任務就失敗時，沒有這一行，只有錯誤那一行。
 - `run` 的結果是 stdout 的最後一行。日後次版號增加時，中間可能多出別的行，呼叫端要能略過。
 - 第一行印不出去（例如呼叫端已經關閉）時，程式不呼叫模型，把任務記為已取消，以 1 結束。
@@ -119,22 +120,23 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 
 代碼不隨語言改變。以下依「該由誰處理」分組。
 
-| 代碼                                                                                                                         | 意思與處理                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `invalid_arguments`、`invalid_task_id`、`invalid_event_position`、`negative_event_position`                                  | 指令、任務編號或序號寫錯。改正呼叫方式                                                           |
-| `task_file_open_failed`、`task_file_read_failed`、`task_file_too_large`、`task_file_invalid`                                 | 任務檔打不開、讀不了、超過 64 KiB，或格式錯誤。改正任務檔                                        |
-| `task_content_invalid`、`task_spec_invalid`                                                                                  | 任務檔的內容不符合限制，或保存的任務規格損壞                                                     |
-| `endpoint_rejected`、`api_key_invalid`                                                                                       | 模型網址或名稱不接受，或 `AGENT_API_KEY` 格式錯誤。改正設定                                      |
-| `source_open_failed`、`source_invalid`                                                                                       | 來源檔打不開，或不是 1 MiB 以內的一般檔案                                                        |
-| `state_dir_empty`、`state_dir_not_absolute`、`user_data_dir_not_found`、`state_dir_create_failed`、`working_dir_unavailable` | 狀態資料夾或目前資料夾無法決定或建立                                                             |
-| `state_dir_missing`、`database_unreadable`、`task_not_found`                                                                 | 沒有任務資料，或沒有這個任務                                                                     |
-| `state_dir_not_plain`、`state_dir_too_open`、`database_not_plain`、`database_hard_link`                                      | 資料夾或資料庫是連結，或別人也能存取。由使用者檢查後修正，程式不可自動修改                       |
-| `database_failed`、`database_incompatible`、`database_backup_failed`、`task_conflict`                                        | 任務庫讀寫失敗、版本不合、升級前的備份沒有通過核對（舊資料沒有變更），或任務紀錄已被別的程序更新 |
-| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗、執行中出錯，或超過總時限                                                       |
-| `tool_call_invalid`、`tool_state_invalid`、`task_record_poisoned`、`interrupt_handler_failed`、`output_failed`               | 程式內部狀態不對，或無法輸出。保留紀錄並回報                                                     |
-| `artifact_missing`、`artifact_incomplete`、`verification_failed`                                                             | 沒有成果、成果不完整，或內容與 `expected` 不同。不可當成完成                                     |
-| `outcome_unknown`、`finish_unconfirmed`                                                                                      | 不能確定結果。先核對成果與紀錄，**不可直接重跑**                                                 |
-| `task_cancelled`                                                                                                             | 保留給取消。目前 `run` 被取消時輸出取消結果並以 130 結束，不會印這個代碼                         |
+| 代碼                                                                                                                         | 意思與處理                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `invalid_arguments`、`invalid_task_id`、`invalid_event_position`、`negative_event_position`                                  | 指令、任務編號或序號寫錯。改正呼叫方式                                                             |
+| `task_file_open_failed`、`task_file_read_failed`、`task_file_too_large`、`task_file_invalid`                                 | 任務檔打不開、讀不了、超過 64 KiB，或格式錯誤。改正任務檔                                          |
+| `task_content_invalid`、`task_spec_invalid`                                                                                  | 任務檔的內容不符合限制，或保存的任務規格損壞                                                       |
+| `endpoint_rejected`、`api_key_invalid`                                                                                       | 模型網址或名稱不接受，或 `AGENT_API_KEY` 格式錯誤。改正設定                                        |
+| `source_open_failed`、`source_invalid`                                                                                       | 來源檔打不開，或不是 1 MiB 以內的一般檔案                                                          |
+| `state_dir_empty`、`state_dir_not_absolute`、`user_data_dir_not_found`、`state_dir_create_failed`、`working_dir_unavailable` | 狀態資料夾或目前資料夾無法決定或建立                                                               |
+| `state_dir_missing`、`database_unreadable`、`task_not_found`                                                                 | 沒有任務資料，或沒有這個任務                                                                       |
+| `state_dir_not_plain`、`state_dir_too_open`、`database_not_plain`、`database_hard_link`                                      | 資料夾或資料庫是連結，或別人也能存取。由使用者檢查後修正，程式不可自動修改                         |
+| `database_failed`、`database_incompatible`、`database_backup_failed`、`task_conflict`                                        | 任務庫讀寫失敗、版本不合、升級前的備份沒有通過核對（舊資料沒有變更），或任務紀錄已被別的程序更新   |
+| `task_already_running`、`task_lock_failed`                                                                                   | 另一個程序正在執行這個任務，等它結束或先停止它；或鎖檔無法建立、檢查，不能確認有沒有別的程序在執行 |
+| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗、執行中出錯，或超過總時限                                                         |
+| `tool_call_invalid`、`tool_state_invalid`、`task_record_poisoned`、`interrupt_handler_failed`、`output_failed`               | 程式內部狀態不對，或無法輸出。保留紀錄並回報                                                       |
+| `artifact_missing`、`artifact_incomplete`、`verification_failed`                                                             | 沒有成果、成果不完整，或內容與 `expected` 不同。不可當成完成                                       |
+| `outcome_unknown`、`finish_unconfirmed`                                                                                      | 不能確定結果。先核對成果與紀錄，**不可直接重跑**                                                   |
+| `task_cancelled`                                                                                                             | 保留給取消。目前 `run` 被取消時輸出取消結果並以 130 結束，不會印這個代碼                           |
 
 ### 工具不在允許清單時
 
@@ -174,7 +176,7 @@ CLI 給人看的訊息（用法說明、錯誤原因、任務編號提示）有�
 
 ## 停止任務
 
-按一次 Ctrl+C（Unix 的 SIGTERM／SIGHUP 這兩種終止信號亦同），CLI 通知共用執行層停止：尚未開始的讀寫工具會拒絕執行，等待中的模型請求會被放下。正常停止的輸出包含 `task_id`、`state: "cancelled"` 及 `artifact_created`。本次已建立成果時，最後一欄 `artifact_created` 為 `true`，即使後續寫入失敗也不誤報沒有成果。這個欄位不是內容驗證結果，也不表示其他程序未建立或移動同一路徑的檔案。
+按一次 Ctrl+C（Unix 的 SIGTERM／SIGHUP 這兩種終止信號亦同），CLI 通知共用執行層停止：尚未開始的讀寫工具會拒絕執行，等待中的模型請求會被放下。寫入工具在建立檔案的前一刻會再檢查一次，所以等待期間收到的停止要求也有效；已經開始的那一次寫入會做完並記錄結果，之後不再有新的寫入。正常停止的輸出包含 `task_id`、`state: "cancelled"` 及 `artifact_created`。本次已建立成果時，最後一欄 `artifact_created` 為 `true`，即使後續寫入失敗也不誤報沒有成果。這個欄位不是內容驗證結果，也不表示其他程序未建立或移動同一路徑的檔案。
 
 若同步檔案操作（程式停下來等系統完成的讀寫）已經開始，第一次停止要求不保證立即打斷它。再按一次 Ctrl+C 可強制結束本機程序；此時可能沒有 JSON 結果，必須視為結果未確認，人工核對檔案，不能盲目重送。已寫入或部分寫入的檔案一律保留，不自動回滾。這些行為只涵蓋目前的本機檔案工具；遠端模型是否仍在計算、日後外部工具的程序樹（一個程序啟動的全部子程序）與跨程序接續尚未驗收。
 
@@ -185,7 +187,7 @@ target/debug/agent-platform status <任務編號>
 target/debug/agent-platform events <任務編號> 0
 ```
 
-`status` 回傳最後保存的 `recorded_state`、事件位置 `last_seq`、UTC 更新時間、紀錄版本及執行世代（每次執行的編號，舊世代不能覆寫新世代）。`artifact_created` 為 true／false／null，null 表示當時不能確認；它不保證成果檔現在仍存在。`running` 只代表最後保存的是開始紀錄，不能確認程序仍活著。強制終止、主機斷電或結果保存失敗後，必須先核對原程序與成果；這兩個查詢命令不會接續或重新派工具。
+`status` 回傳最後保存的 `recorded_state`、事件位置 `last_seq`、UTC 更新時間、紀錄版本及執行世代（每次執行的編號，舊世代不能覆寫新世代）。`artifact_created` 為 true／false／null，null 表示當時不能確認；它不保證成果檔現在仍存在。`state` 是任務現在的情況：執行它的程序不在了，就顯示 `interrupted`，判斷方法見「同一任務只准一個程序執行」。看到 `interrupted` 時，必須先核對成果；這兩個查詢命令不會接續或重新派工具。
 
 `events` 每行一筆 JSON，依任務內序號遞增，每次最多 100 筆。最後一個參數是已讀序號：0 表示從頭讀；要讀下一頁，就填上一頁最後一筆的 `seq`，直到讀到空頁。這是逐頁讀取當時已保存的事件，不是跨命令固定的快照；查詢過程不修改任務資料。找不到任務、負數或非整數位置均拒絕。
 
@@ -196,6 +198,18 @@ target/debug/agent-platform events <任務編號> 0
 狀態與事件在同一筆交易內寫入，過時結果或重複結果會被拒絕。資料庫每次忙碌等待上限 500 ms；領用工具紀錄時，只有 SQLite 明確回報 BUSY 時，才在 120 秒內繼續重試，此時尚未派工具，不會重送任何工具副作用（對檔案的實際改動）。其他資料錯誤直接停止。
 
 資料庫使用固定版本的 Rust 函式庫 rusqlite 0.41.0 與內附 SQLite，開啟 WAL 日誌（先寫日誌再改資料，異常中斷後能回復）、FULL 同步（每次提交都等資料真正寫入磁碟）及外鍵（強制資料表關聯一致），並讀回設定確認生效。WAL 要求本機檔案系統，**目前尚未自動辨識所有網路掛載，不可放在 NAS、NFS、SMB 等網路磁碟或同步資料夾**。Windows ACL（檔案存取權限清單）、父層路徑替換及網路掛載拒絕仍是未過的企業發布門檻；本機 700 權限檢查不能替代它們。直接取得資料庫檔案寫入權的人仍可改資料；這不是防竄改稽核服務。
+
+### 同一任務只准一個程序執行
+
+執行任務的程序會鎖住狀態資料夾裡的 `locks/<任務編號>.lock`。這把鎖由作業系統管理：程序正常結束、當掉或被強制關閉時，作業系統都會自動放開，不需要人清理。鎖檔是空的，不含任務內容；程式不刪除它，因為刪除的瞬間可能有另一個程序剛打開同一個檔，兩邊就會各鎖各的。
+
+- 第二個程序要執行同一個任務時，拿不到鎖，得到 `task_already_running`，不會呼叫模型或工具。
+- 鎖檔無法建立，或 `locks` 是連結（指到別處的捷徑）而不是資料夾時，任務不會存進任務庫，也不會開始，錯誤代碼是 `task_lock_failed`。
+- `status` 看到紀錄是 `running` 時，會試一下這把鎖。沒有人拿著，就表示執行它的程序已經不在；再讀一次紀錄，仍是 `running` 才顯示 `interrupted`。再讀一次，是因為任務可能剛好在這段時間內正常結束。
+
+限制有兩個。第 4 版任務庫以前的程式不會拿鎖，所以舊程式正在執行的任務，會被新版的 `status` 顯示成已中斷；升級前先讓舊程式的任務結束。這把鎖只在 Linux 實測過，Windows 與 macOS 還沒有。
+
+取捨：放棄「定時在任務庫寫下我還活著」，因為電腦睡眠醒來後，時間已經過期，正在執行的任務會被誤判成已經結束。
 
 ### 任務庫升級與換回舊版
 
@@ -230,7 +244,7 @@ Ctrl+C 的中斷處理使用 Rust 函式庫 ctrlc 3.5.2 的獨立執行緒，共
 
 ## 授權與目前限制
 
-工具預設全部拒絕；模型只能操作任務預先指定的檔案，不能自行選路徑。成果使用排他建立（檔案已存在就失敗），所以不覆寫既有檔案。這不是完整的作業系統隔離；目錄被其他程序更換、檔案系統卡住及程序崩潰的處理仍待後續整合。
+工具預設全部拒絕；模型只能操作任務預先指定的檔案，不能自行選路徑。成果使用排他建立（檔案已存在就失敗），所以不覆寫既有檔案。這不是完整的作業系統隔離；目錄被其他程序更換、檔案系統卡住，以及程序崩潰後的接續，仍待後續整合。
 
 任務 JSON 上限 64 KiB，來源與成果各上限 1 MiB。只接受明確的本機 IP 網址，不接受網域名稱、網址夾帶憑證、查詢參數或重新導向；不讀系統代理設定。本機服務是否再將資料送往遠端，仍由服務自身設定決定。
 
@@ -258,7 +272,7 @@ Windows 實作直接使用既有函式庫 windows-sys 0.61.2 的系統介面。M
 
 ### 工具執行中取消時
 
-工具執行後若資料庫暫時忙碌，只重試保存結果，不重做工具。重試窗口兩秒，最後一筆資料庫等待最多另占 500 毫秒；持續失敗就停止並要求核對成果。若連收尾都無法寫入，查詢只能顯示最後保存的狀態，不能當成程序仍在執行的證據。
+工具執行後若資料庫暫時忙碌，只重試保存結果，不重做工具。重試窗口兩秒，最後一筆資料庫等待最多另占 500 毫秒；持續失敗就停止並要求核對成果。若連收尾都無法寫入，最後保存的狀態會停在 `running`；程序結束後，`status` 會把它顯示成 `interrupted`。
 
 模型提供錯誤工具名稱或參數時，該動作會被拒絕並留下事件。若保存的任務規格損壞，則整個任務停止，不再請模型繼續；查詢狀態會保留「結果未確認」，須先核對資料與成果。
 

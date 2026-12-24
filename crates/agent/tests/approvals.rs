@@ -21,9 +21,7 @@ fn spec(tools: &[&str]) -> TaskSpec {
     }
 }
 
-fn path() -> PathBuf {
-    std::env::temp_dir().join(format!("agent-approval-{}.sqlite3", uuid::Uuid::new_v4()))
-}
+const DATABASE: &str = "tasks.sqlite3";
 
 const BOTH: &[&str] = &["read_input", "write_output"];
 
@@ -49,7 +47,8 @@ fn only_listed_tools_can_be_claimed() -> Result<(), Box<dyn std::error::Error>> 
             Claim::Denied,
         ),
     ] {
-        let path = path();
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join(DATABASE);
         let mut store = TaskStore::open(&path)?;
         let (id, _) = store.start_spec(&spec(tools))?;
         let prepared = store.prepare_intent(&id, 0, "call-1", "read_input", "{}")?;
@@ -63,8 +62,6 @@ fn only_listed_tools_can_be_claimed() -> Result<(), Box<dyn std::error::Error>> 
             .map(|(name, _)| name)
             .collect();
         assert_eq!(store.denied_tools(&id)?, denied, "{tools:?}");
-        drop(store);
-        std::fs::remove_file(path)?;
     }
     Ok(())
 }
@@ -72,7 +69,8 @@ fn only_listed_tools_can_be_claimed() -> Result<(), Box<dyn std::error::Error>> 
 #[test]
 fn approval_is_bound_to_revision_call_arguments_and_one_use()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let mut prepared =
@@ -114,8 +112,6 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
         events.iter().map(|e| e.seq).collect::<Vec<_>>(),
         vec![1, 2, 3, 4]
     );
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
@@ -130,7 +126,8 @@ fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn s
         "policy_changed",
         "generation_changed",
     ] {
-        let path = path();
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join(DATABASE);
         let mut store = TaskStore::open(&path)?;
         let tools = if case == "policy_denied" {
             &["read_input"][..]
@@ -186,15 +183,14 @@ fn denial_expiry_policy_and_task_finish_prevent_claims() -> Result<(), Box<dyn s
         )?;
         assert_eq!(dispatched, 0);
         drop(connection);
-        drop(store);
-        std::fs::remove_file(path)?;
     }
     Ok(())
 }
 
 #[test]
 fn intent_and_approval_claim_roll_back_together() -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let prepared = store.prepare_intent(&id, 0, "call-1", "read_input", "{}")?;
@@ -211,9 +207,6 @@ fn intent_and_approval_claim_roll_back_together() -> Result<(), Box<dyn std::err
     assert_eq!(store.status(&id)?.last_seq, 2);
     connection.execute_batch("DROP TRIGGER reject_dispatch")?;
     assert_eq!(store.claim(&prepared)?, Claim::Granted);
-    drop(connection);
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
@@ -307,7 +300,8 @@ fn v2_migration_preserves_approvals_and_rolls_back_on_failure()
 fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
 -> Result<(), Box<dyn std::error::Error>> {
     for dispatched in [false, true] {
-        let path = path();
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join(DATABASE);
         let mut store = TaskStore::open(&path)?;
         let (id, generation) = store.start_spec(&spec(BOTH))?;
         let prepared =
@@ -351,8 +345,6 @@ fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
             store.finish(&id, generation, &Err(TaskError::MissingArtifact)),
             Err(StoreError::Conflict)
         ));
-        drop(store);
-        std::fs::remove_file(path)?;
     }
     Ok(())
 }
@@ -360,7 +352,8 @@ fn finalization_survives_approval_events_and_preserves_unknown_outcomes()
 #[test]
 fn corrupted_spec_is_fatal_but_malformed_tool_arguments_are_rejected()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     for (tool, args) in [
@@ -384,16 +377,14 @@ fn corrupted_spec_is_fatal_but_malformed_tool_arguments_are_rejected()
     ));
     assert!(records(&path)?.is_empty());
     assert_eq!(store.events(&id, 0)?.len(), 1);
-    drop(connection);
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn argument_hash_is_sha256_hex_and_call_id_length_is_bounded()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let prepared = store.prepare_intent(&id, 0, "call", "read_input", "{}")?;
@@ -408,27 +399,25 @@ fn argument_hash_is_sha256_hex_and_call_id_length_is_bounded()
             Err(StoreError::InvalidToolCall)
         ));
     }
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn escaped_content_at_the_file_limit_is_accepted() -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let content = "\"".repeat(FILE_LIMIT as usize);
     let args = serde_json::json!({ "content": content }).to_string();
     store.prepare_intent(&id, 0, "call", "write_output", &args)?;
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn rejection_is_recorded_as_an_event() -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let before = store.events(&id, 0)?.len();
@@ -441,14 +430,13 @@ fn rejection_is_recorded_as_an_event() -> Result<(), Box<dyn std::error::Error>>
             .map(|e| (e.event_type.as_str(), e.related_id.as_deref())),
         Some(("tool_rejected", Some("call-1")))
     );
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn saved_spec_size_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let mut sized = spec(BOTH);
     let base = serde_json::to_string(&sized)?.len();
@@ -460,14 +448,13 @@ fn saved_spec_size_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
         store.start_spec(&sized),
         Err(StoreError::InvalidSpec)
     ));
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }
 
 #[test]
 fn argument_length_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join(DATABASE);
     let mut store = TaskStore::open(&path)?;
     let (id, _) = store.start_spec(&spec(BOTH))?;
     let limit = 6 * FILE_LIMIT as usize + 1024;
@@ -477,7 +464,5 @@ fn argument_length_limit_is_exact() -> Result<(), Box<dyn std::error::Error>> {
         store.prepare_intent(&id, 1, "call-2", "read_input", &padded(limit + 1)),
         Err(StoreError::InvalidToolCall)
     ));
-    drop(store);
-    std::fs::remove_file(path)?;
     Ok(())
 }

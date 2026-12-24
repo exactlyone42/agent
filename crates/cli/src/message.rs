@@ -83,6 +83,8 @@ fn store_code(error: &StoreError) -> ErrorCode {
         StoreError::Backup(_) => ErrorCode::DatabaseBackupFailed,
         StoreError::NotFound => ErrorCode::TaskNotFound,
         StoreError::Conflict => ErrorCode::TaskConflict,
+        StoreError::Busy => ErrorCode::TaskAlreadyRunning,
+        StoreError::Lock(_) => ErrorCode::TaskLockFailed,
         StoreError::InvalidCursor => ErrorCode::NegativeEventPosition,
         StoreError::InvalidSpec => ErrorCode::TaskSpecInvalid,
         StoreError::InvalidToolCall => ErrorCode::ToolCallInvalid,

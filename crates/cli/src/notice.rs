@@ -2,7 +2,7 @@ use crate::prelude::*;
 use crate::text::{en_notice_text::en_notice_text, zh_tw_notice_text::zh_tw_notice_text};
 
 pub enum Notice<'a> {
-    StatusMayBeStale,
+    TaskInterrupted,
     TaskStarted(&'a str),
     TaskCancelled,
     ToolNotAllowed(&'a str),

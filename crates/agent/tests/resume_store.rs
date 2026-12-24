@@ -49,6 +49,7 @@ impl Case {
             allowed_tools: tools.iter().map(|tool| (*tool).into()).collect(),
         };
         let spec = TaskSpec {
+            task_file: self.path("work/task.json"),
             workspace: self.path("work"),
             endpoint: "http://127.0.0.1:1/v1".into(),
             model: "fixture".into(),

@@ -8,7 +8,7 @@ use agent_harness::{AgentId, AgentIdentity};
 use agent_harness_capabilities::{Loop, ToolCalling};
 use schemars::JsonSchema;
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileTask {
     pub prompt: String,

@@ -12,9 +12,11 @@ use crate::store::{
 use crate::task::{FileTask, ReadArgs, WriteArgs};
 use agent_harness::{Outcome, ToolResult};
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TaskSpec {
+    #[serde(default)]
+    pub task_file: PathBuf,
     pub workspace: PathBuf,
     pub endpoint: String,
     pub model: String,

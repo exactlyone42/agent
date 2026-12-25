@@ -1,5 +1,5 @@
 use crate::assert_contract::assert_contract;
-use crate::case::{Case, ENGLISH, LANGUAGE_ENV};
+use crate::case::{Case, ENGLISH, LANGUAGE_ENV, TRADITIONAL_CHINESE};
 use crate::fake_server::FakeServer;
 use crate::outcome::Outcome;
 use crate::run_each::run_each;
@@ -134,14 +134,39 @@ fn a_state_folder_that_cannot_be_used_does_not_stop_the_other_checks() {
 }
 
 #[test]
-fn the_reasons_can_be_read_in_english() {
-    let case = Case::new();
-    let mut command = case.cli(&["doctor", NO_SERVICE]);
-    command.env(LANGUAGE_ENV, ENGLISH);
-    let outcome = case.execute(command);
-    assert_failed(&outcome, "gateway", "gateway_check_failed");
-    assert!(outcome.stderr.is_ascii(), "{}", outcome.stderr);
-    assert!(outcome.stdout.is_ascii(), "{}", outcome.stdout);
+fn each_language_names_the_check_and_its_reason() {
+    let languages = [
+        (
+            TRADITIONAL_CHINESE,
+            ["狀態資料夾：", "模型服務："],
+            "不接受金鑰",
+            "沒有正常回應",
+        ),
+        (
+            ENGLISH,
+            ["State folder: ", "Model service: "],
+            "did not accept the key",
+            "did not answer as expected",
+        ),
+    ];
+    for (language, names, key_rejected, no_answer) in languages {
+        for (status, reason, other) in [
+            (401, key_rejected, no_answer),
+            (503, no_answer, key_rejected),
+        ] {
+            let server = service(status, json!({"error": {"code": "fixture_reason"}}));
+            let case = Case::new();
+            let mut command = case.cli(&["doctor", &server.endpoint()]);
+            command.env(LANGUAGE_ENV, language);
+            let outcome = case.execute(command);
+            assert_eq!(outcome.stdout.is_ascii(), language == ENGLISH);
+            let told = outcome.stderr;
+            assert!(names.iter().all(|name| told.contains(name)), "{told}");
+            assert!(told.contains(reason), "{told}");
+            assert!(!told.contains(other), "{told}");
+            assert_eq!(told.is_ascii(), language == ENGLISH, "{told}");
+        }
+    }
 }
 
 #[cfg(unix)]

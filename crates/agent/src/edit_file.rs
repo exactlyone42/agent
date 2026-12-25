@@ -65,10 +65,9 @@ impl EditFile {
     ) -> Result<(), ToolError> {
         let not_saved = |error| ToolError::from(ToolRefusal::FileNotSaved(error));
         self.folder.keep_original(file).map_err(not_saved)?;
-        let replacement =
-            write_beside(&file.parent, content, &file.permissions).map_err(not_saved)?;
+        let replacement = write_beside(&file.parent, content, &file.access).map_err(not_saved)?;
         let current = self.unchanged_file(path)?;
-        if current.place != file.place || current.permissions != file.permissions {
+        if current.place != file.place || current.access != file.access {
             return Err(ToolRefusal::FileChanged.into());
         }
         replacement.replace(name).map_err(not_saved)?;

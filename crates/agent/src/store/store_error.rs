@@ -12,6 +12,10 @@ pub enum StoreError {
     NotFound,
     #[error("the task record changed; a stale state cannot be saved or rerun")]
     Conflict,
+    #[error("another process is already running the task")]
+    Busy,
+    #[error("the task lock file could not be created or checked")]
+    Lock(#[source] io::Error),
     #[error("the event cursor must not be negative")]
     InvalidCursor,
     #[error("the task specification is outside the limits")]

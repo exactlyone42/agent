@@ -52,6 +52,8 @@ pub mod store {
     pub(crate) mod sqlite_settings;
     pub(crate) mod store_error;
     pub(crate) mod stored_versions;
+    pub(crate) mod task_events;
+    pub(crate) mod task_lock;
     pub(crate) mod task_state;
     pub(crate) mod task_store;
 
@@ -62,8 +64,9 @@ pub mod store {
     pub use event_kind::EVENT_TYPES;
     pub use sqlite_settings::EVENT_PAGE_SIZE;
     pub use store_error::StoreError;
-    pub use task_state::TaskState;
-    pub use task_store::{StoreAccess, TaskEvent, TaskRecord, TaskStore};
+    pub use task_events::TaskEvent;
+    pub use task_state::{INTERRUPTED, TaskState};
+    pub use task_store::{StoreAccess, TaskRecord, TaskStore};
 }
 
 pub mod task {

@@ -408,11 +408,11 @@
         <i>«task_approval 模組：接任務庫»</i><b>TaskStore、TaskApprovals</b>
         <div>
           <p>TaskStore：SQLite 任務庫第 4 版；升級前先備份</p>
-          <p>TaskSpec、TaskRecord、TaskState</p>
-          <p>TaskEvent：事件，含 tool_name</p>
+          <p>TaskLocks：每個任務一個檔案鎖，只准一個程序執行</p>
+          <p>TaskSpec、TaskRecord、TaskState、TaskEvent</p>
         </div>
         <div>
-          <p>start_spec、finish、status、events</p>
+          <p>start_spec、lock_task、finish、status、events</p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
           <p>TaskApprovals 實作 ApprovalStore</p>
           <p>task_gate：組出 TaskGate（套任務庫）</p>

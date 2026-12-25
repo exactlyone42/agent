@@ -10,7 +10,7 @@ pub(crate) use crate::{
     },
 };
 pub(crate) use agent_platform_agent::{
-    store::{EVENT_PAGE_SIZE, StoreAccess, StoreError, TaskState},
+    store::{EVENT_PAGE_SIZE, INTERRUPTED, StoreAccess, StoreError, TaskState},
     task::{ArtifactState, TaskError},
 };
 pub(crate) use std::{

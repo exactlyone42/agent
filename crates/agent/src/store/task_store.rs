@@ -4,10 +4,12 @@ use crate::store::{
     close_intents::close_intents,
     migrate::migrate,
     sqlite_settings::{
-        EVENT_PAGE_SIZE, FIRST_SEQ, FOREIGN_KEYS_ON, JOURNAL_MODE_WAL, MAX_SPEC_BYTES,
-        MIN_SQLITE_VERSION, PRAGMA_JOURNAL_MODE, PRAGMA_SYNCHRONOUS, PRAGMA_TRUSTED_SCHEMA,
-        SYNCHRONOUS_FULL, SYNCHRONOUS_MODE_FULL,
+        FIRST_SEQ, FOREIGN_KEYS_ON, JOURNAL_MODE_WAL, MAX_SPEC_BYTES, MIN_SQLITE_VERSION,
+        PRAGMA_JOURNAL_MODE, PRAGMA_SYNCHRONOUS, PRAGMA_TRUSTED_SCHEMA, SYNCHRONOUS_FULL,
+        SYNCHRONOUS_MODE_FULL,
     },
+    task_lock::TaskLocks,
+    task_state::INTERRUPTED,
 };
 use crate::task::{ArtifactState, TaskError, TaskReport};
 
@@ -23,28 +25,17 @@ pub struct TaskRecord {
     pub task_id: String,
     pub schema_version: i64,
     pub generation: i64,
+    pub state: String,
     pub recorded_state: String,
     pub artifact_created: Option<bool>,
     pub last_seq: i64,
     pub updated_at: String,
 }
 
-#[derive(Debug, Serialize)]
-pub struct TaskEvent {
-    pub event_id: String,
-    pub task_id: String,
-    pub schema_version: i64,
-    pub generation: i64,
-    pub seq: i64,
-    pub event_type: String,
-    pub created_at: String,
-    pub related_id: Option<String>,
-    pub tool_name: Option<String>,
-}
-
 pub struct TaskStore {
     pub(crate) connection: Connection,
     pub(crate) schema_version: i64,
+    pub(crate) locks: TaskLocks,
 }
 
 impl TaskStore {
@@ -118,6 +109,7 @@ impl TaskStore {
         Ok(Self {
             connection,
             schema_version,
+            locks: TaskLocks::beside(path),
         })
     }
 
@@ -174,6 +166,7 @@ impl TaskStore {
                 params![task_id, spec_json, digest(&spec_json)],
             )?;
         }
+        self.locks.hold(&task_id)?;
         transaction.commit()?;
         Ok((task_id, generation))
     }
@@ -242,6 +235,18 @@ impl TaskStore {
     }
 
     pub fn status(&self, task_id: &str) -> Result<TaskRecord, StoreError> {
+        let record = self.record(task_id)?;
+        if record.recorded_state != TaskState::Running.as_str() || self.locks.is_held(task_id)? {
+            return Ok(record);
+        }
+        let mut record = self.record(task_id)?;
+        if record.recorded_state == TaskState::Running.as_str() {
+            record.state = INTERRUPTED.into();
+        }
+        Ok(record)
+    }
+
+    pub(crate) fn record(&self, task_id: &str) -> Result<TaskRecord, StoreError> {
         self.connection
             .query_row(
                 "SELECT task_id, schema_version, generation, recorded_state, last_seq, updated_at, artifact_created
@@ -252,6 +257,7 @@ impl TaskStore {
                         task_id: r.get("task_id")?,
                         schema_version: r.get("schema_version")?,
                         generation: r.get("generation")?,
+                        state: r.get("recorded_state")?,
                         recorded_state: r.get("recorded_state")?,
                         last_seq: r.get("last_seq")?,
                         updated_at: r.get("updated_at")?,
@@ -261,37 +267,5 @@ impl TaskStore {
             )
             .optional()?
             .ok_or(StoreError::NotFound)
-    }
-
-    pub fn events(&self, task_id: &str, after_seq: i64) -> Result<Vec<TaskEvent>, StoreError> {
-        if after_seq < 0 {
-            return Err(StoreError::InvalidCursor);
-        }
-        self.status(task_id)?;
-        let source = if self.schema_version == FIRST_SCHEMA_VERSION {
-            "NULL AS related_id, NULL AS tool_name FROM events e"
-        } else {
-            "e.related_id, i.tool_name FROM events e
-             LEFT JOIN approvals a ON a.approval_id = e.related_id
-             LEFT JOIN tool_intents i ON i.intent_id = coalesce(a.intent_id, e.related_id)"
-        };
-        let mut query = self.connection.prepare(&format!(
-            "SELECT e.event_id, e.task_id, e.schema_version, e.generation, e.seq, e.event_type, e.created_at, {source}
-             WHERE e.task_id = ?1 AND e.seq > ?2 ORDER BY e.seq LIMIT ?3"
-        ))?;
-        let rows = query.query_map(params![task_id, after_seq, EVENT_PAGE_SIZE], |r| {
-            Ok(TaskEvent {
-                event_id: r.get("event_id")?,
-                task_id: r.get("task_id")?,
-                schema_version: r.get("schema_version")?,
-                generation: r.get("generation")?,
-                seq: r.get("seq")?,
-                event_type: r.get("event_type")?,
-                created_at: r.get("created_at")?,
-                related_id: r.get("related_id")?,
-                tool_name: r.get("tool_name")?,
-            })
-        })?;
-        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 }

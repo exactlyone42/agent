@@ -23,7 +23,8 @@ fn gate_defaults_match_store_limits() {
 
 #[test]
 fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::Error>> {
-    let path = std::env::temp_dir().join(format!("agent-wiring-{}.sqlite3", uuid::Uuid::new_v4()));
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("tasks.sqlite3");
     let mut store = TaskStore::open(&path)?;
     let workspace = std::env::temp_dir();
     let (id, _) = store.start_spec(&TaskSpec {
@@ -48,6 +49,5 @@ fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::E
     approvals.reject(&call).map_err(|_| "reject failed")?;
     let events = store.lock().map_err(|_| "poisoned")?.events(&id, 0)?;
     assert!(events.iter().any(|e| e.event_type == "tool_rejected"));
-    std::fs::remove_file(path)?;
     Ok(())
 }

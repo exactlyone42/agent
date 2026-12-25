@@ -120,9 +120,6 @@ impl Tool for ReadInput {
 
 impl WriteOutput {
     fn write(&self, args: WriteArgs) -> Result<String, ToolError> {
-        if self.cancellation.is_cancelled() {
-            return Err(ToolRefusal::WriteCancelled.into());
-        }
         if !self.allowed {
             return Err(ToolRefusal::WriteNotAuthorized.into());
         }
@@ -135,6 +132,9 @@ impl WriteOutput {
             .map_err(|_| ToolRefusal::ArtifactState)?;
         if artifact.is_some() {
             return Err(ToolRefusal::ArtifactExists.into());
+        }
+        if self.cancellation.is_cancelled() {
+            return Err(ToolRefusal::WriteCancelled.into());
         }
         let file = OpenOptions::new()
             .read(true)
@@ -258,36 +258,39 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn refusal(result: Result<String, ToolError>) -> Option<String> {
+        result.err().map(|error| error.to_string())
+    }
+
     #[tokio::test]
     async fn cancelled_tools_refuse_before_touching_files() -> Result<(), Box<dyn std::error::Error>>
     {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("output.txt");
         let cancellation = CancellationToken::new();
-        cancellation.cancel();
-        let reader = ReadInput(Arc::new(Mutex::new(None)), cancellation.clone());
-        let error = reader.call(json!({})).await.err();
-        assert!(
-            error.is_some_and(|error| error.to_string() == ToolRefusal::ReadCancelled.to_string())
-        );
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)?
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "agent-cancelled-tool-{}-{stamp}",
-            std::process::id()
-        ));
+        let artifact = Arc::default();
         let writer = WriteOutput {
             path: path.clone(),
             allowed: true,
-            artifact: Arc::new(Mutex::new(None)),
-            cancellation,
+            artifact: Arc::clone(&artifact),
+            cancellation: cancellation.clone(),
         };
-        let error = writer
-            .call(json!({"content": "must not write"}))
-            .await
-            .err();
-        assert!(
-            error.is_some_and(|error| error.to_string() == ToolRefusal::WriteCancelled.to_string())
-        );
+        let content = json!({"content": "must not write"});
+        let args = serde_json::from_value(content.clone())?;
+        let busy = artifact.lock().map_err(|_| "artifact state")?;
+        let late = std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| refusal(writer.write(args)));
+            std::thread::sleep(Duration::from_millis(100));
+            cancellation.cancel();
+            drop(busy);
+            waiting.join()
+        });
+        let refused = Some(ToolRefusal::WriteCancelled.to_string());
+        assert_eq!(late.map_err(|_| "writer thread")?, refused);
+        assert_eq!(refusal(writer.call(content).await), refused);
+        let reader = ReadInput(Arc::default(), cancellation);
+        let refused = Some(ToolRefusal::ReadCancelled.to_string());
+        assert_eq!(refusal(reader.call(json!({})).await), refused);
         assert!(!path.exists());
         Ok(())
     }

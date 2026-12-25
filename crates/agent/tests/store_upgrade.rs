@@ -109,8 +109,8 @@ impl OldStore {
 
     fn put_back(&self, backup: &Path) -> std::io::Result<()> {
         for name in self.files()? {
-            let ending = name.strip_prefix(DATABASE).unwrap_or_default();
-            if matches!(ending, "" | "-wal" | "-shm") {
+            let ending = name.strip_prefix(DATABASE);
+            if let Some(ending @ ("" | "-wal" | "-shm")) = ending {
                 let kept = self.directory.path().join(format!("kept-v4{ending}"));
                 std::fs::rename(self.directory.path().join(&name), kept)?;
             }

@@ -1,5 +1,7 @@
 use crate::prelude::*;
 
+pub const INTERRUPTED: &str = "interrupted";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TaskState {
     Running,

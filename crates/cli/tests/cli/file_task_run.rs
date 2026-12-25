@@ -124,8 +124,15 @@ impl FileTaskRun {
     }
 
     fn check_secret_absent(&self, outcome: &Outcome) {
-        for entry in std::fs::read_dir(self.case.state()).unwrap() {
-            let bytes = std::fs::read(entry.unwrap().path()).unwrap();
+        let state = self.case.state();
+        let locks = state.join("locks");
+        let entries = std::fs::read_dir(&state).unwrap();
+        for entry in entries.chain(std::fs::read_dir(&locks).unwrap()) {
+            let path = entry.unwrap().path();
+            if path == locks {
+                continue;
+            }
+            let bytes = std::fs::read(path).unwrap();
             assert!(
                 !bytes
                     .windows(CANARY.len())

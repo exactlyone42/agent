@@ -1,6 +1,7 @@
 use crate::error_code::ErrorCode;
 use crate::prelude::*;
 use crate::text::{en_text::en_text, zh_tw_text::zh_tw_text};
+use agent_harness_openai::{ModelError, ModelFailure};
 use std::path::PathBuf;
 
 #[derive(Debug)]
@@ -33,6 +34,10 @@ pub enum Message {
     TaskFilesChanged(PathBuf),
     FolderRejected(PathBuf),
     OutputRejected(PathBuf),
+    CpuMismatch(String),
+    StateDirNotWritable,
+    GatewayCheckFailed(ModelError),
+    ChecksFailed,
     Store(StoreError),
     Task(TaskError),
     FinishUnconfirmed(StoreError),
@@ -76,6 +81,13 @@ impl Message {
             Self::TaskFilesChanged(_) => ErrorCode::TaskFilesChanged,
             Self::FolderRejected(_) => ErrorCode::FolderRejected,
             Self::OutputRejected(_) => ErrorCode::OutputRejected,
+            Self::CpuMismatch(_) => ErrorCode::CpuMismatch,
+            Self::StateDirNotWritable => ErrorCode::StateDirNotWritable,
+            Self::GatewayCheckFailed(error) if error.failure == ModelFailure::KeyRejected => {
+                ErrorCode::ApiKeyRejected
+            }
+            Self::GatewayCheckFailed(_) => ErrorCode::GatewayCheckFailed,
+            Self::ChecksFailed => ErrorCode::ChecksFailed,
             Self::Store(error) => store_code(error),
             Self::Task(error) => task_code(error),
             Self::FinishUnconfirmed(_) => ErrorCode::FinishUnconfirmed,

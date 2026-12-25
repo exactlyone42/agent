@@ -4,6 +4,8 @@ CLI（命令列程式）目前能做的事：在你明確授權後，讓 AI 模�
 
 ## 如何執行
 
+一般使用者請看[在 Linux 安裝與開始使用](install-linux.md)。以下是開發時的做法。
+
 開發環境先在專案根目錄執行 `cargo build --locked -p agent-platform`（cargo 是 Rust 的建置工具；`--locked` 表示依鎖定版本編譯）。Linux／macOS 的程式在 `target/debug/agent-platform`，Windows 在 `target/debug/agent-platform.exe`；目前僅有 Linux 實際執行證據，其他平台未驗收。
 
 先準備一個已獲授權使用、支援 OpenAI Chat Completions（許多模型服務採用的呼叫格式）的本機模型服務。以下網址與模型名稱只是範例，必須替換成現有服務；本命令不會替你啟動服務。
@@ -139,7 +141,7 @@ Gateway 是另一個 repo 的模型 API 服務，負責把模型請求轉給實�
 
 ### 先查版本
 
-呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.8`。
+呼叫端先執行 `agent-platform version`，讀 `contract_version`。格式是「主版號.次版號」，目前是 `1.9`。
 
 | 遇到的情況                        | 呼叫端該做的事                                                     |
 | --------------------------------- | ------------------------------------------------------------------ |
@@ -181,6 +183,7 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 | `cancel <任務編號>`                       | 任務編號                                                | 一行：`cancel`、`state`、`task_id`；最多等 10 秒                                                                                                         | 0、1         |
 | `resume <任務編號>`                       | 任務編號；金鑰同 `run`                                  | 同 `run`                                                                                                                                                 | 0、1、2、130 |
 | `instruct <任務編號> <文字>`              | 任務編號與要補充的文字                                  | 一行：`instruction`（固定是 `queued`）、`task_id`                                                                                                        | 0、1         |
+| `doctor [模型服務網址]`                   | 省略網址時不檢查模型服務；金鑰同 `run`                  | 一行：`checks`、`settings_file`、`state_dir`，見「檢查這台電腦」                                                                                         | 0、1         |
 
 - `cancel` 是 `stopped`（任務已經結束，不會再有新的寫入）或 `requested`（要求已送出，但 10 秒內還沒確認停止）。要看 `state` 才知道任務怎麼結束：可能是被取消，也可能在要求送到之前就已完成或失敗。
 - `instruct` 的 `queued` 表示文字已存好，模型會在下一次請求時讀到。它不保證模型來得及讀：任務若先結束，事件會出現 `instruction_missed`。
@@ -190,6 +193,23 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 - `run` 記錄好任務後，立刻印出第一行，內容是任務編號。呼叫端讀到這一行，就能用 `status`、`events` 查這個任務；之後不論成功、失敗或程式中斷，編號都已經拿到。還沒建立任務就失敗時，沒有這一行，只有錯誤那一行。
 - `run` 的結果是 stdout 的最後一行。日後次版號增加時，中間可能多出別的行，呼叫端要能略過。
 - 第一行印不出去（例如呼叫端已經關閉）時，程式不呼叫模型，把任務記為已取消，以 1 結束。
+
+### 檢查這台電腦
+
+`doctor` 檢查三件事，一項沒通過不影響其他項：
+
+| `name`         | 檢查什麼                                                                                                                                              | 沒通過時的代碼                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `cpu`          | 程式和這台電腦的 CPU 種類相同                                                                                                                         | `cpu_mismatch`                                                                      |
+| `state_folder` | 狀態資料夾能建立、只有自己能存取，而且能寫入檔案。試寫一個沒有名稱的小檔案，不會碰到既有的檔案；不開啟任務庫，也不升級它                              | `state_dir_not_writable`，或 `state_dir_` 開頭的其他代碼                            |
+| `gateway`      | 網址符合「連到公司的 Gateway」的規則，服務在 10 秒內回答模型清單（`GET <網址>/models`）。只送這一個請求，不送模型請求；有金鑰時會附上 `AGENT_API_KEY` | `endpoint_rejected`、`settings_invalid`、`api_key_rejected`、`gateway_check_failed` |
+
+- 每項有 `name`、`state`、`error_code`、`message`。`state` 是 `passed`（通過）、`failed`（沒通過）或 `skipped`（沒有給網址，所以沒檢查）；不是 `failed` 時，後兩個欄位是 `null`。
+- `settings_file` 與 `state_dir` 是設定檔與狀態資料夾的完整路徑。設定檔可以還不存在。無法決定位置時兩者都是 `null`。
+- 有任何一項沒通過，就再印一行 `error_code` 是 `checks_failed` 的 JSON，結束碼是 1。
+- 模型服務通過，只代表網址、金鑰與服務可用；不代表某個模型能用。
+
+CPU 種類用函式庫 rustix 1.1.6 向作業系統詢問，授權條款是 Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT。它本來就隨 cap-std 編進程式。沒有改成另外執行 `uname` 指令，是因為那樣還要處理找不到指令的情況。
 
 ### 列出任務
 
@@ -321,7 +341,8 @@ CLI 只增加指令、欄位、事件種類或錯誤代碼時，次版號加一�
 | `task_finished`、`task_not_resumable`                                                                                        | 任務已經結束，不能再接續或補充；或任務沒有這個版本讀得懂的對話紀錄（例如舊版建立的任務）。開新任務                                                                             |
 | `task_files_changed`                                                                                                         | 任務檔、工作資料夾、讀過的檔案或成果檔，現在和當時不同，或寫入失敗後成果檔還在。由使用者還原或移走檔案後再接續，或開新任務；程式不可自動處理                                   |
 | `folder_rejected`                                                                                                            | `folder` 指定的資料夾不能用：不存在、讀不到、是連結、裡面有任務檔，或和狀態資料夾互相包含。沒有開始任務，也沒有改任何檔案。接續時資料夾不見了也是這個代碼，放回去就能接續      |
-| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗、執行中出錯，或超過總時限。每次呼叫的結果看 `model_called` 事件                                                                                               |
+| `cpu_mismatch`、`state_dir_not_writable`、`gateway_check_failed`、`checks_failed`                                            | 只有 `doctor` 會回報：安裝檔不是給這種 CPU、狀態資料夾不能寫入、模型服務沒有正常回答，或至少一項檢查沒通過。照說明處理後再檢查一次                                             |
+| `model_client_failed`、`model_run_failed`、`task_timed_out`                                                                  | 模型連線建立失敗（多半是電腦上沒有系統憑證清單，Ubuntu 要裝 `ca-certificates`）、執行中出錯，或超過總時限。每次呼叫的結果看 `model_called` 事件                                |
 | `model_quota_exhausted`                                                                                                      | 模型服務說額度用完了。等額度恢復或換金鑰，再開新任務；馬上重試沒有用                                                                                                           |
 | `api_key_rejected`                                                                                                           | 模型服務不接受 `AGENT_API_KEY` 這把金鑰（可能已撤銷）。換一把，再開新任務；重試沒有用                                                                                          |
 | `tool_call_invalid`、`tool_state_invalid`、`task_record_poisoned`、`interrupt_handler_failed`、`output_failed`               | 程式內部狀態不對，或無法輸出。保留紀錄並回報                                                                                                                                   |

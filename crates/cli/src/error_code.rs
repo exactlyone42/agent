@@ -57,6 +57,10 @@ pub enum ErrorCode {
     ToolStateInvalid,
     ArtifactMissing,
     ArtifactIncomplete,
+    CpuMismatch,
+    StateDirNotWritable,
+    GatewayCheckFailed,
+    ChecksFailed,
     VerificationFailed,
 }
 
@@ -116,6 +120,10 @@ impl ErrorCode {
         Self::ToolStateInvalid,
         Self::ArtifactMissing,
         Self::ArtifactIncomplete,
+        Self::CpuMismatch,
+        Self::StateDirNotWritable,
+        Self::GatewayCheckFailed,
+        Self::ChecksFailed,
         Self::VerificationFailed,
     ];
 }

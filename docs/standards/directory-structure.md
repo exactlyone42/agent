@@ -10,7 +10,7 @@
 | `sql/`          | 資料庫結構檔（`.sql`），一個版本一檔，由 Rust 用 `include_str!`（編譯時嵌入檔案內容）讀入                                    | Rust 程式、資料檔                             |
 | `docs/`         | 繁中白話文件與圖形成品（PDF），只放在下面四個分類資料夾；一模組一份                                                          | 程式、產生的暫存檔、直接放在 `docs/` 根的檔案 |
 | `loops/`        | 全案 LOOP（長任務計畫檔）與各票據（步驟任務卡）、檢查點（進度紀錄）                                                          | 第二份 LOOP、說明文件                         |
-| `scripts/`      | 開發維運用的小工具與政策設定（含 `runtime_sweep.py` 清 `.runtime/`）                                                         | 產品邏輯                                      |
+| `scripts/`      | 開發維運用的小工具與政策設定（含 `runtime_sweep.py` 清 `.runtime/`、`package.sh` 產生 Linux 安裝檔、`install.sh` 安裝腳本）  | 產品邏輯                                      |
 | `.repo-policy/` | 共用 Git 政策與 hooks（提交或推送時自動執行的檢查）安裝                                                                      | 專案程式                                      |
 | `.cargo/`       | cargo（Rust 的建置工具）別名與變異測試（故意改壞程式驗測試）設定                                                             | 其他設定                                      |
 | 根目錄檔案      | `README.md`、`PLAN.md`、`DEVELOPMENT.md`、`AGENTS.md`、`CLAUDE.md`，以及 Cargo、npm、toolchain（編譯工具版本）的設定與鎖定檔 | 實作檔、筆記、暫存檔                          |

@@ -1,4 +1,6 @@
 pub(crate) const CHAT_COMPLETIONS_PATH: &str = "chat/completions";
+pub(crate) const MODELS_PATH: &str = "models";
+pub(crate) const DATA: &str = "data";
 pub(crate) const FIRST_CHOICE_MESSAGE: &str = "/choices/0/message";
 pub(crate) const CALL_NAME_POINTER: &str = "/function/name";
 pub(crate) const CALL_ARGUMENTS_POINTER: &str = "/function/arguments";

@@ -51,6 +51,48 @@ pub struct Version<'a> {
     pub error_codes: &'a [ErrorCode],
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckName {
+    Cpu,
+    StateFolder,
+    Gateway,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckState {
+    Passed,
+    Failed,
+    Skipped,
+}
+
+#[derive(Serialize)]
+pub struct Check {
+    pub name: CheckName,
+    pub state: CheckState,
+    pub error_code: Option<ErrorCode>,
+    pub message: Option<String>,
+}
+
+impl Check {
+    pub fn without_problem(name: CheckName, state: CheckState) -> Self {
+        Self {
+            name,
+            state,
+            error_code: None,
+            message: None,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct Diagnosis<'a> {
+    pub checks: &'a [Check],
+    pub settings_file: Option<String>,
+    pub state_dir: Option<String>,
+}
+
 pub fn print_json(value: &impl Serialize) -> Result<(), Message> {
     let line = serde_json::to_string(value).map_err(|_| Message::OutputFailed)?;
     print_text(&line)

@@ -3,7 +3,8 @@ use crate::prelude::*;
 const MAX_REMINDERS: usize = 2;
 const SEND_AGAIN: &str = "Your last reply was a tool call written as text, so nothing ran. Send the call again through the tool calling interface, or answer without any tool call markup.";
 const CALL_MARKERS: [&str; 2] = ["<|tool_call", "[TOOL_CALLS]"];
-const CALL_TAGS: [&str; 7] = [
+const CALL_TAGS: [&str; 8] = [
+    "call_tools>",
     "tool_call>",
     "tool_calls>",
     "function_calls>",

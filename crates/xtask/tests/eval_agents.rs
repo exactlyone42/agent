@@ -1,12 +1,15 @@
 #![cfg(unix)]
 
+#[path = "support/program_file.rs"]
+mod program_file;
+
 use agent_platform_xtask::{
     AgentReply, Ending, Outcome, Pace, Trial, XtaskError, agent_platform_call, codex_call,
     eval_task,
 };
+use program_file::write_program;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Duration;
 use tempfile::TempDir;
 
@@ -36,14 +39,7 @@ impl Bench {
     fn new(script: &str) -> Self {
         let root = tempfile::tempdir().unwrap();
         let program = root.path().join("agent");
-        let source = root.path().join("agent.sh");
-        fs::write(&source, format!("#!/bin/sh\n{script}\n")).unwrap();
-        let copied = Command::new("install")
-            .args(["-m", "755"])
-            .args([&source, &program])
-            .status()
-            .unwrap();
-        assert!(copied.success());
+        write_program(&program, script);
         let program = program.display().to_string();
         fs::create_dir_all(root.path().join("trial/project")).unwrap();
         Self { root, program }

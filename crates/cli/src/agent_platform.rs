@@ -1,5 +1,6 @@
 use crate::prelude::*;
 mod command;
+mod cpu;
 mod error_code;
 mod execute_task;
 mod locale;
@@ -17,6 +18,7 @@ mod watch_cancel;
 
 use command::{
     cancel_command::cancel_command,
+    doctor_command::doctor_command,
     events_command::{events_command, follow_command},
     help_command::help_command,
     instruct_command::instruct_command,
@@ -44,6 +46,8 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
     match (command.to_str(), rest) {
         (Some(COMMAND_HELP), []) => help_command(locale),
         (Some(COMMAND_VERSION), []) => version_command(),
+        (Some(COMMAND_DOCTOR), []) => doctor_command(locale, None).await,
+        (Some(COMMAND_DOCTOR), [address]) => doctor_command(locale, Some(address)).await,
         (Some(COMMAND_STATUS), [task_id]) => status_command(locale, id(task_id)?),
         (Some(COMMAND_LIST), []) => list_command(None),
         (Some(COMMAND_LIST), [after]) => list_command(Some(id(after)?)),

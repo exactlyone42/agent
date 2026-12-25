@@ -24,6 +24,7 @@ fn a_call_written_as_text_must_be_sent_again() {
         "<invoke name=\"read_input\">",
         "<|tool_call_begin|>read_input",
         "[TOOL_CALLS] [{\"name\":\"read_input\"}]",
+        "<call_tools>\n[{\"name\":\"write_output\"}]\n</call_tools>",
         "<ns:tool_calls>[{\"name\":\"read_input\"}]</ns:tool_calls>",
         "<ns:invoke name=\"read_input\">",
         "<ns:parameter name=\"path\"></ns:parameter>",

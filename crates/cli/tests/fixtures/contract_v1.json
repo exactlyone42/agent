@@ -1,7 +1,7 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.8",
+    "contract_version": "1.9",
     "commands": [
       "--help",
       "version",
@@ -12,7 +12,8 @@
       "result",
       "cancel",
       "resume",
-      "instruct"
+      "instruct",
+      "doctor"
     ],
     "event_types": [
       "started",
@@ -91,6 +92,10 @@
       "tool_state_invalid",
       "artifact_missing",
       "artifact_incomplete",
+      "cpu_mismatch",
+      "state_dir_not_writable",
+      "gateway_check_failed",
+      "checks_failed",
       "verification_failed"
     ]
   },
@@ -303,5 +308,29 @@
         "changed_after_task": false
       }
     ]
+  },
+  "doctor": {
+    "checks": [
+      {
+        "name": "cpu",
+        "state": "passed",
+        "error_code": null,
+        "message": null
+      },
+      {
+        "name": "state_folder",
+        "state": "passed",
+        "error_code": null,
+        "message": null
+      },
+      {
+        "name": "gateway",
+        "state": "passed",
+        "error_code": null,
+        "message": null
+      }
+    ],
+    "settings_file": "*",
+    "state_dir": "*"
   }
 }

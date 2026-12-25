@@ -352,12 +352,11 @@
         class="box"
         style="left: 702px; top: 174px; width: 280px; height: 160px"
       >
-        <i>«九個指令，加上說明»</i><b>命令函式</b>
+        <i>«十個指令，加上說明»</i><b>命令函式</b>
         <div>
           <p>
-            run、resume、instruct、cancel、status、events、list、result、version
+            run、resume、instruct、cancel、status、events、list、result、doctor、version
           </p>
-          <p>execute_task 呼叫 run_file_task</p>
           <p>watch_cancel：定時查停止要求</p>
         </div>
       </div>
@@ -395,6 +394,7 @@
         <div>
           <p>new(...)</p>
           <p>complete(...)：送請求、解析回覆與用量</p>
+          <p>check_service()：查服務通不通</p>
           <p>結果和呼叫的順序不合就不送</p>
           <p>
             錯誤分成：連不到、暫時不能用、額度用完、金鑰無效、被拒絕、回覆壞掉

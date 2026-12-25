@@ -3,9 +3,8 @@ mod model_failures;
 mod service_failure;
 mod wire_keys;
 
-use agent_harness::{
-    Message, Model, ModelError, ModelFailure, ModelReply, ToolCall, ToolSpec, Usage,
-};
+use agent_harness::{Message, Model, ModelReply, ToolCall, ToolSpec, Usage};
+pub use agent_harness::{ModelError, ModelFailure};
 use call_order::results_follow_calls;
 use model_failures::{
     CALLS_NOT_ANSWERED, CLIENT_UNAVAILABLE, REPLY_CUT_SHORT, REPLY_NOT_JSON, REPLY_SHAPE,
@@ -13,11 +12,11 @@ use model_failures::{
 };
 use service_failure::service_failure;
 use wire_keys::{
-    ARGUMENTS, CALL_ARGUMENTS_POINTER, CALL_NAME_POINTER, CHAT_COMPLETIONS_PATH, CONTENT,
+    ARGUMENTS, CALL_ARGUMENTS_POINTER, CALL_NAME_POINTER, CHAT_COMPLETIONS_PATH, CONTENT, DATA,
     DESCRIPTION, EMPTY_ARGUMENTS, FIRST_CHOICE_MESSAGE, FUNCTION, ID, INPUT_TOKENS_POINTER,
-    MESSAGES, MODEL, NAME, OUTPUT_TOKENS_POINTER, PARALLEL_TOOL_CALLS, PARAMETERS, ROLE,
-    ROLE_ASSISTANT, ROLE_TOOL, ROLE_USER, STREAM, TOOL_CALL_ID, TOOL_CALLS, TOOL_CHOICE, TOOLS,
-    TYPE, TYPE_FUNCTION,
+    MESSAGES, MODEL, MODELS_PATH, NAME, OUTPUT_TOKENS_POINTER, PARALLEL_TOOL_CALLS, PARAMETERS,
+    ROLE, ROLE_ASSISTANT, ROLE_TOOL, ROLE_USER, STREAM, TOOL_CALL_ID, TOOL_CALLS, TOOL_CHOICE,
+    TOOLS, TYPE, TYPE_FUNCTION,
 };
 
 use serde_json::{Map, Value, json};
@@ -35,7 +34,7 @@ pub const RESERVED_PARAMETERS: [&str; 6] = [
 
 pub struct OpenAi {
     http: reqwest::Client,
-    url: Url,
+    base: Url,
     model: String,
     key: String,
     parameters: Map<String, Value>,
@@ -54,15 +53,9 @@ impl OpenAi {
             .timeout(timeout)
             .build()
             .map_err(|_| ModelError::new(ModelFailure::Refused, CLIENT_UNAVAILABLE))?;
-        let mut url = base.clone();
-        let path = format!(
-            "{}/{CHAT_COMPLETIONS_PATH}",
-            base.path().trim_end_matches('/')
-        );
-        url.set_path(&path);
         Ok(Self {
             http,
-            url,
+            base: base.clone(),
             model: model.into(),
             key: key.into(),
             parameters: Map::new(),
@@ -72,6 +65,41 @@ impl OpenAi {
     pub fn parameters(mut self, parameters: Map<String, Value>) -> Self {
         self.parameters = parameters;
         self
+    }
+
+    pub async fn check_service(&self) -> Result<(), ModelError> {
+        let body = self
+            .answer(self.http.get(self.address(MODELS_PATH)))
+            .await?;
+        if !body[DATA].is_array() {
+            return Err(ModelError::new(ModelFailure::BadReply, REPLY_SHAPE));
+        }
+        Ok(())
+    }
+
+    fn address(&self, path: &str) -> Url {
+        let mut url = self.base.clone();
+        url.set_path(&format!("{}/{path}", url.path().trim_end_matches('/')));
+        url
+    }
+
+    async fn answer(&self, mut request: reqwest::RequestBuilder) -> Result<Value, ModelError> {
+        if !self.key.is_empty() {
+            request = request.bearer_auth(&self.key);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|_| ModelError::new(ModelFailure::Unreachable, SERVICE_UNREACHABLE))?;
+        if !response.status().is_success() {
+            return Err(service_failure(response).await);
+        }
+        let bytes = response
+            .bytes()
+            .await
+            .map_err(|_| ModelError::new(ModelFailure::Unreachable, REPLY_CUT_SHORT))?;
+        serde_json::from_slice(&bytes)
+            .map_err(|_| ModelError::new(ModelFailure::BadReply, REPLY_NOT_JSON))
     }
 
     fn body(&self, messages: &[Message], tools: &[ToolSpec]) -> Value {
@@ -184,26 +212,11 @@ impl Model for OpenAi {
         if !results_follow_calls(messages) {
             return Err(ModelError::new(ModelFailure::Refused, CALLS_NOT_ANSWERED));
         }
-        let mut request = self
+        let request = self
             .http
-            .post(self.url.clone())
+            .post(self.address(CHAT_COMPLETIONS_PATH))
             .json(&self.body(messages, tools));
-        if !self.key.is_empty() {
-            request = request.bearer_auth(&self.key);
-        }
-        let response = request
-            .send()
-            .await
-            .map_err(|_| ModelError::new(ModelFailure::Unreachable, SERVICE_UNREACHABLE))?;
-        if !response.status().is_success() {
-            return Err(service_failure(response).await);
-        }
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|_| ModelError::new(ModelFailure::Unreachable, REPLY_CUT_SHORT))?;
-        let body: Value = serde_json::from_slice(&bytes)
-            .map_err(|_| ModelError::new(ModelFailure::BadReply, REPLY_NOT_JSON))?;
+        let body = self.answer(request).await?;
         Ok(ModelReply {
             message: read_reply(&body)?,
             usage: read_usage(&body),

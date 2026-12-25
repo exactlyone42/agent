@@ -150,6 +150,40 @@ async fn bearer_header_is_sent_only_with_a_key() {
     assert!(!without_key.contains("authorization"));
 }
 
+async fn check(status: &str, body: &str, key: &str) -> (Result<(), ModelError>, String) {
+    let (url, handle) = serve_response(status, "", body.len(), body).await;
+    let service = OpenAi::new(&url, "", key, Duration::from_secs(5)).unwrap();
+    let checked = service.check_service().await;
+    (checked, handle.await.unwrap().to_ascii_lowercase())
+}
+
+#[tokio::test]
+async fn checking_the_service_only_asks_for_its_models() {
+    let (checked, request) = check("200 OK", r#"{"data":[]}"#, "secret").await;
+    checked.unwrap();
+    assert!(request.starts_with("get /v1/models http/1.1\r\n"));
+    assert!(request.contains("authorization: bearer secret"));
+
+    let (checked, request) = check("200 OK", r#"{"data":[{"id":"m"}]}"#, "").await;
+    checked.unwrap();
+    assert!(!request.contains("authorization"));
+}
+
+#[tokio::test]
+async fn a_service_that_lists_no_models_fails_the_check() {
+    let answers = [
+        ("200 OK", "{}", ModelFailure::BadReply),
+        ("200 OK", r#"{"data":{}}"#, ModelFailure::BadReply),
+        ("200 OK", "<html>", ModelFailure::BadReply),
+        ("401 Unauthorized", "{}", ModelFailure::KeyRejected),
+        ("503 Busy", "{}", ModelFailure::Unavailable),
+    ];
+    for (status, body, failure) in answers {
+        let (checked, _) = check(status, body, "").await;
+        assert_eq!(checked.unwrap_err().failure, failure, "{status} {body}");
+    }
+}
+
 const BROKEN_ARGUMENTS_REPLY: &str = r#"{"choices":[{"message":{"content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"read","arguments":"{broken"}}]}}]}"#;
 
 #[tokio::test]

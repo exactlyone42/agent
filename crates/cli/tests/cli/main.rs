@@ -38,7 +38,6 @@ mod write_json;
 mod write_redirect;
 
 #[cfg(unix)]
-#[cfg(unix)]
 mod fifo_source;
 #[cfg(target_os = "linux")]
 mod full_output;
@@ -52,6 +51,8 @@ mod invalid_key_encoding;
 mod keep_open;
 #[cfg(unix)]
 mod make_fifo;
+#[cfg(target_os = "linux")]
+mod old_store;
 #[cfg(unix)]
 mod record_scenario;
 #[cfg(target_os = "linux")]
@@ -62,6 +63,8 @@ mod set_mode;
 mod source_replaced;
 #[cfg(unix)]
 mod state_links_rejected;
+#[cfg(target_os = "linux")]
+mod store_upgrade;
 #[cfg(unix)]
 mod sync_pipes;
 #[cfg(unix)]

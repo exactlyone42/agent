@@ -2,40 +2,20 @@ use crate::prelude::*;
 use crate::store::{
     approvals::TaskSpec,
     close_intents::close_intents,
+    migrate::migrate,
     sqlite_settings::{
-        APPLICATION_ID, BUSY_TIMEOUT, EVENT_PAGE_SIZE, FIRST_SCHEMA_VERSION, FIRST_SEQ,
-        FOREIGN_KEYS_ON, JOURNAL_MODE_WAL, MAX_SPEC_BYTES, MIN_SQLITE_VERSION,
-        PRAGMA_APPLICATION_ID, PRAGMA_FOREIGN_KEYS, PRAGMA_JOURNAL_MODE, PRAGMA_SYNCHRONOUS,
-        PRAGMA_TRUSTED_SCHEMA, PRAGMA_USER_VERSION, SCHEMA_VERSION, SECOND_SCHEMA_VERSION,
-        SYNCHRONOUS_FULL, SYNCHRONOUS_MODE_FULL, UNSET_APPLICATION_ID, UNSET_USER_VERSION,
+        EVENT_PAGE_SIZE, FIRST_SEQ, FOREIGN_KEYS_ON, JOURNAL_MODE_WAL, MAX_SPEC_BYTES,
+        MIN_SQLITE_VERSION, PRAGMA_JOURNAL_MODE, PRAGMA_SYNCHRONOUS, PRAGMA_TRUSTED_SCHEMA,
+        SYNCHRONOUS_FULL, SYNCHRONOUS_MODE_FULL,
     },
 };
 use crate::task::{ArtifactState, TaskError, TaskReport};
-use rusqlite::{Connection, OpenFlags};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum StoreAccess {
     Read,
     Write,
     Create,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum StoreError {
-    #[error("could not save or read the task record")]
-    Database(#[from] rusqlite::Error),
-    #[error("the task database version or settings are incompatible")]
-    Incompatible,
-    #[error("the task was not found")]
-    NotFound,
-    #[error("the task record changed; a stale state cannot be saved or rerun")]
-    Conflict,
-    #[error("the event cursor must not be negative")]
-    InvalidCursor,
-    #[error("the task specification is outside the limits")]
-    InvalidSpec,
-    #[error("the tool name or arguments are outside the limits")]
-    InvalidToolCall,
 }
 
 #[derive(Debug, Serialize)]
@@ -92,15 +72,8 @@ impl TaskStore {
         } else {
             OpenFlags::SQLITE_OPEN_READ_ONLY
         };
-        let mut connection = Connection::open_with_flags(
-            path,
-            flags | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW,
-        )?;
-        connection.busy_timeout(BUSY_TIMEOUT)?;
-        let version: i64 =
-            connection.pragma_query_value(None, PRAGMA_USER_VERSION, |r| r.get(0))?;
-        let application: i64 =
-            connection.pragma_query_value(None, PRAGMA_APPLICATION_ID, |r| r.get(0))?;
+        let mut connection = open_connection(path, flags)?;
+        let (application, version) = stored_versions(&connection)?;
         if !matches!(
             (application, version),
             (UNSET_APPLICATION_ID, UNSET_USER_VERSION)
@@ -115,7 +88,7 @@ impl TaskStore {
             return Err(StoreError::Incompatible);
         }
         if create && version < SCHEMA_VERSION {
-            Self::migrate(&mut connection)?;
+            migrate(&mut connection, path)?;
         }
         let journal: String = if create {
             connection.pragma_update_and_check(
@@ -146,52 +119,6 @@ impl TaskStore {
             connection,
             schema_version,
         })
-    }
-
-    fn migrate(connection: &mut Connection) -> Result<(), StoreError> {
-        connection.pragma_update(None, PRAGMA_FOREIGN_KEYS, false)?;
-        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let mut version = Self::stored_version(&transaction)?;
-        if version == FIRST_SCHEMA_VERSION {
-            transaction.execute_batch(include_str!("../../../../sql/store_v2.sql"))?;
-            version = SECOND_SCHEMA_VERSION;
-        }
-        if version == SECOND_SCHEMA_VERSION {
-            transaction.execute_batch(include_str!("../../../../sql/store_v3.sql"))?;
-        }
-        transaction.pragma_update(None, PRAGMA_USER_VERSION, SCHEMA_VERSION)?;
-        transaction.commit()?;
-        Ok(())
-    }
-
-    fn stored_version(transaction: &Transaction<'_>) -> Result<i64, StoreError> {
-        let version: i64 =
-            transaction.pragma_query_value(None, PRAGMA_USER_VERSION, |r| r.get(0))?;
-        let application: i64 =
-            transaction.pragma_query_value(None, PRAGMA_APPLICATION_ID, |r| r.get(0))?;
-        if (application, version) == (UNSET_APPLICATION_ID, UNSET_USER_VERSION) {
-            return Self::install_first_version(transaction);
-        }
-        if application != APPLICATION_ID
-            || !(FIRST_SCHEMA_VERSION..=SCHEMA_VERSION).contains(&version)
-        {
-            return Err(StoreError::Incompatible);
-        }
-        Ok(version)
-    }
-
-    fn install_first_version(transaction: &Transaction<'_>) -> Result<i64, StoreError> {
-        let tables: i64 = transaction.query_row(
-            "SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'",
-            [],
-            |r| r.get(0),
-        )?;
-        if tables != 0 {
-            return Err(StoreError::Incompatible);
-        }
-        transaction.execute_batch(include_str!("../../../../sql/store_v1.sql"))?;
-        transaction.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
-        Ok(FIRST_SCHEMA_VERSION)
     }
 
     fn missing_cause(

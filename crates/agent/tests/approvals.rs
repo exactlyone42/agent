@@ -220,7 +220,8 @@ fn intent_and_approval_claim_roll_back_together() -> Result<(), Box<dyn std::err
 #[test]
 fn migration_preserves_v1_tasks_events_and_read_only_access()
 -> Result<(), Box<dyn std::error::Error>> {
-    let path = path();
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("tasks.sqlite3");
     let connection = Connection::open(&path)?;
     connection.execute_batch(include_str!("../../../sql/store_v1.sql"))?;
     connection.execute_batch("PRAGMA application_id=1095780180; PRAGMA user_version=1; INSERT INTO tasks(task_id,recorded_state,last_seq) VALUES ('old','running',1); INSERT INTO events(event_id,task_id,seq,event_type) VALUES ('old-event','old',1,'started');")?;
@@ -241,7 +242,7 @@ fn migration_preserves_v1_tasks_events_and_read_only_access()
     assert_eq!(violations, 0);
     drop(connection);
     drop(store);
-    std::fs::remove_file(path)?;
+    directory.close()?;
     Ok(())
 }
 
@@ -249,7 +250,8 @@ fn migration_preserves_v1_tasks_events_and_read_only_access()
 fn v2_migration_preserves_approvals_and_rolls_back_on_failure()
 -> Result<(), Box<dyn std::error::Error>> {
     for fail in [false, true] {
-        let path = path();
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("tasks.sqlite3");
         let connection = Connection::open(&path)?;
         connection.pragma_update(None, "foreign_keys", false)?;
         connection.execute_batch(include_str!("../../../sql/store_v1.sql"))?;
@@ -271,7 +273,7 @@ fn v2_migration_preserves_approvals_and_rolls_back_on_failure()
         let result = TaskStore::open(&path);
         assert_eq!(result.is_err(), fail);
         let version: i64 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        assert_eq!(version, if fail { 2 } else { 3 });
+        assert_eq!(version, if fail { 2 } else { 4 });
         let saved: (String, String, i64) = connection.query_row(
             "SELECT approval_id,args_hash,uses_remaining FROM approvals",
             [],
@@ -296,7 +298,7 @@ fn v2_migration_preserves_approvals_and_rolls_back_on_failure()
         }
         drop(result);
         drop(connection);
-        std::fs::remove_file(path)?;
+        directory.close()?;
     }
     Ok(())
 }

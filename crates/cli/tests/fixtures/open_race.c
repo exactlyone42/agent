@@ -9,22 +9,36 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+static int descriptor_matches(int fd, const char *variable) {
+    const char *target = getenv(variable);
+    if (!target) {
+        return 0;
+    }
+    char descriptor[64];
+    char path[4096];
+    snprintf(descriptor, sizeof(descriptor), "/proc/self/fd/%d", fd);
+    ssize_t length = readlink(descriptor, path, sizeof(path) - 1);
+    if (length < 0) {
+        return 0;
+    }
+    path[length] = '\0';
+    return strcmp(path, target) == 0;
+}
+
 ssize_t write(int fd, const void *buffer, size_t count) {
-    const char *target = getenv("AGENT_TEST_FAIL_WRITE");
-    if (target) {
-        char descriptor[64];
-        char path[4096];
-        snprintf(descriptor, sizeof(descriptor), "/proc/self/fd/%d", fd);
-        ssize_t length = readlink(descriptor, path, sizeof(path) - 1);
-        if (length >= 0) {
-            path[length] = '\0';
-            if (strcmp(path, target) == 0) {
-                errno = EFBIG;
-                return -1;
-            }
-        }
+    if (descriptor_matches(fd, "AGENT_TEST_FAIL_WRITE")) {
+        errno = EFBIG;
+        return -1;
     }
     return syscall(SYS_write, fd, buffer, count);
+}
+
+ssize_t pwrite64(int fd, const void *buffer, size_t count, off64_t offset) {
+    if (descriptor_matches(fd, "AGENT_TEST_DISK_FULL")) {
+        errno = ENOSPC;
+        return -1;
+    }
+    return syscall(SYS_pwrite64, fd, buffer, count, offset);
 }
 
 int open64(const char *path, int flags, ...) {
@@ -71,22 +85,12 @@ int open64(const char *path, int flags, ...) {
 }
 
 int fsync(int fd) {
-    const char *target = getenv("AGENT_TEST_BLOCK_SYNC");
-    if (target) {
-        char descriptor[64];
-        char path[4096];
-        snprintf(descriptor, sizeof(descriptor), "/proc/self/fd/%d", fd);
-        ssize_t length = readlink(descriptor, path, sizeof(path) - 1);
-        if (length >= 0) {
-            path[length] = '\0';
-            if (strcmp(path, target) == 0) {
-                const char *notify = getenv("AGENT_TEST_SYNC_NOTIFY");
-                const char *release = getenv("AGENT_TEST_SYNC_RELEASE");
-                char value;
-                if (!notify || !release || write(atoi(notify), "1", 1) != 1 || read(atoi(release), &value, 1) != 1) {
-                    _exit(125);
-                }
-            }
+    if (descriptor_matches(fd, "AGENT_TEST_BLOCK_SYNC")) {
+        const char *notify = getenv("AGENT_TEST_SYNC_NOTIFY");
+        const char *release = getenv("AGENT_TEST_SYNC_RELEASE");
+        char value;
+        if (!notify || !release || write(atoi(notify), "1", 1) != 1 || read(atoi(release), &value, 1) != 1) {
+            _exit(125);
         }
     }
     return syscall(SYS_fsync, fd);

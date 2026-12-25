@@ -124,27 +124,16 @@ fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn published_event_types_match_the_database() -> Result<(), Box<dyn std::error::Error>> {
-    let path = database_path();
-    let store = TaskStore::open(&path)?;
-    let table: String = Connection::open(&path)?.query_row(
-        "SELECT sql FROM sqlite_schema WHERE name='events'",
-        [],
-        |r| r.get(0),
-    )?;
-    let accepted = table
+fn published_event_types_match_the_list_of_version_three() {
+    let accepted: BTreeSet<_> = include_str!("../../../sql/store_v3.sql")
         .split_once("event_type IN (")
         .and_then(|(_, rest)| rest.split_once(')'))
-        .ok_or("event type list")?
-        .0;
-    let accepted: BTreeSet<_> = accepted
+        .expect("event type list")
+        .0
         .split(',')
         .map(|name| name.trim().trim_matches('\''))
         .collect();
     assert_eq!(accepted, BTreeSet::from(EVENT_TYPES));
-    drop(store);
-    std::fs::remove_file(path)?;
-    Ok(())
 }
 
 #[test]
@@ -289,7 +278,7 @@ fn read_only_query_survives_exit_before_wal_configuration() -> Result<(), Box<dy
 #[test]
 fn foreign_and_newer_databases_are_not_migrated() -> Result<(), Box<dyn std::error::Error>> {
     for setup in [
-        "PRAGMA user_version=4",
+        "PRAGMA user_version=5",
         "PRAGMA application_id=42",
         "CREATE TABLE unrelated (value TEXT)",
     ] {

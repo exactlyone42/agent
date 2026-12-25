@@ -178,8 +178,8 @@ impl RecordScenario {
         let notice = "工具 write_output 不在 allowed_tools";
         assert!(outcome.stderr.contains(notice), "{}", outcome.stderr);
         let (_, events) = stored_result(&self.case, &self.task_id);
-        assert_eq!(events[1]["event_type"], "approval_denied");
-        assert_eq!(events[1]["tool_name"], "write_output");
+        assert_eq!(events[2]["event_type"], "approval_denied");
+        assert_eq!(events[2]["tool_name"], "write_output");
         let reply = self.server.requests()[1].to_string();
         assert!(reply.contains("not in allowed_tools"), "{reply}");
     }

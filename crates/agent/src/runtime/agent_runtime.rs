@@ -1,6 +1,12 @@
 use crate::prelude::*;
-use crate::runtime::run_state::RunState;
+use crate::runtime::{
+    model_calls::ModelCalls,
+    run_scope::RunScope,
+    run_state::{RESULT_UNKNOWN, RunState, TOOLS_OFF},
+    time_budget::TimeBudget,
+};
 use agent_harness::{Capability, Dispatch, DispatchAction, Outcome, OutcomeAction, ToolResult};
+use tokio::time::timeout_at;
 
 pub struct AgentRuntime<M, H = ()> {
     agent: MortalAgent,
@@ -53,12 +59,17 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
 
     pub async fn run(&mut self, messages: Vec<Message>, cancel: &CancellationToken) -> RunOutput {
         let mut state = RunState::from_history(messages);
+        let scope = RunScope {
+            specs: self.tools.iter().map(|tool| tool.spec()).collect(),
+            cancel,
+            budget: TimeBudget::new(self.time_limit),
+        };
         let ended = tokio::select! {
             biased;
-            () = cancel.cancelled() => Err(RunError::Cancelled),
-            ended = tokio::time::timeout(self.time_limit, self.drive(&mut state, cancel)) => {
+            ended = timeout_at(scope.budget.end, self.drive(&mut state, &scope)) => {
                 ended.unwrap_or(Err(RunError::TimedOut))
             }
+            () = cancel.cancelled() => Err(RunError::Cancelled),
         };
         if cancel.is_cancelled() {
             return state.finish(Err(RunError::Cancelled));
@@ -66,27 +77,33 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         state.finish(ended)
     }
 
-    async fn drive(
-        &mut self,
-        state: &mut RunState,
-        cancel: &CancellationToken,
-    ) -> Result<(), RunError> {
-        let specs: Vec<ToolSpec> = self.tools.iter().map(|tool| tool.spec()).collect();
-        while let Some(event) = self.next_event(state).await? {
-            self.handle(&event, state, &specs, cancel).await?;
+    async fn drive(&mut self, state: &mut RunState, scope: &RunScope<'_>) -> Result<(), RunError> {
+        while let Some(event) = self.next_event(state, scope).await? {
+            self.handle(&event, state, scope).await?;
         }
         Ok(())
     }
 
-    async fn next_event(&self, state: &mut RunState) -> Result<Option<Event>, RunError> {
+    async fn next_event(
+        &self,
+        state: &mut RunState,
+        scope: &RunScope<'_>,
+    ) -> Result<Option<Event>, RunError> {
         let queued = state.queue.pop_front();
-        if queued.is_some() || state.stopped() || !self.add_instructions(state).await? {
+        if queued.is_some() || state.stopped() || !self.add_instructions(state, scope).await? {
             return Ok(queued);
         }
         Ok(Some(Event::InstructionsReceived))
     }
 
-    async fn add_instructions(&self, state: &mut RunState) -> Result<bool, RunError> {
+    async fn add_instructions(
+        &self,
+        state: &mut RunState,
+        scope: &RunScope<'_>,
+    ) -> Result<bool, RunError> {
+        if scope.budget.work_is_over() {
+            return Ok(false);
+        }
         let instructions = self.hook.instructions().await.map_err(RunError::Stopped)?;
         let added = !instructions.is_empty();
         state.add_instructions(instructions);
@@ -105,10 +122,9 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         &mut self,
         event: &Event,
         state: &mut RunState,
-        specs: &[ToolSpec],
-        cancel: &CancellationToken,
+        scope: &RunScope<'_>,
     ) -> Result<(), RunError> {
-        if cancel.is_cancelled() {
+        if scope.cancel.is_cancelled() {
             return Err(RunError::Cancelled);
         }
         if !state.accepts(event) {
@@ -125,22 +141,26 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
                 )
             })
             .collect();
-        let arbitration = Arbitration::decide_by_capability(proposals);
+        let mut arbitration = Arbitration::decide_by_capability(proposals);
+        if arbitration.stop && scope.budget.work_is_over() {
+            arbitration.stop = false;
+            arbitration.ask = true;
+        }
         state.adopt(&arbitration);
-        self.run_calls(&arbitration.calls, state, cancel).await?;
-        self.ask_if_ready(state, specs, cancel).await
+        self.run_calls(&arbitration.calls, state, scope).await?;
+        self.ask_if_ready(state, scope).await
     }
 
     async fn run_calls(
         &self,
         calls: &[ToolCall],
         state: &mut RunState,
-        cancel: &CancellationToken,
+        scope: &RunScope<'_>,
     ) -> Result<(), RunError> {
         let accepted = state.expect_calls(calls);
         let answered = state.take_answered();
         for (call, accepted) in calls.iter().zip(accepted).skip(answered) {
-            self.run_call(call, accepted, state, cancel).await?;
+            self.run_call(call, accepted, state, scope).await?;
             self.keep_messages(state).await?;
         }
         Ok(())
@@ -151,10 +171,14 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         call: &ToolCall,
         accepted: bool,
         state: &mut RunState,
-        cancel: &CancellationToken,
+        scope: &RunScope<'_>,
     ) -> Result<(), RunError> {
         if !accepted {
             state.refuse_duplicate(call);
+            return Ok(());
+        }
+        if scope.budget.work_is_over() {
+            state.record_report(&call.id, TOOLS_OFF.to_owned(), true);
             return Ok(());
         }
         let turn = state.turn.saturating_sub(1);
@@ -165,20 +189,29 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
                 return Ok(());
             }
         };
-        if cancel.is_cancelled() {
+        if scope.cancel.is_cancelled() {
             return Err(RunError::Cancelled);
         }
         state.start_call(&call.id);
-        let (content, result) = match tool.call(call.args.clone()).await {
-            Ok(content) => (content, ToolResult::Succeeded),
-            Err(error) => (error.to_string(), ToolResult::Failed),
+        let Some(returned) = call_in_time(tool, call, scope).await else {
+            state.record_report(&call.id, RESULT_UNKNOWN.to_owned(), true);
+            return Ok(());
         };
-        state.record_report(&call.id, content.clone(), result == ToolResult::Failed);
+        let (output, result) = match returned {
+            Ok(output) => (output, ToolResult::Succeeded),
+            Err(error) => (error.to_string().into(), ToolResult::Failed),
+        };
+        state.record_report(
+            &call.id,
+            output.content.clone(),
+            result == ToolResult::Failed,
+        );
         let outcome = Outcome {
             turn,
             call,
             result,
-            content: &content,
+            content: &output.content,
+            source_hash: output.source_hash.as_deref(),
         };
         continue_after(self.hook.on_outcome(outcome).await)?;
         state.mark_saved();
@@ -210,25 +243,38 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
     async fn ask_if_ready(
         &self,
         state: &mut RunState,
-        specs: &[ToolSpec],
-        cancel: &CancellationToken,
+        scope: &RunScope<'_>,
     ) -> Result<(), RunError> {
         if !state.ready_to_ask() {
             return Ok(());
         }
         state.start_model_call();
         self.keep_messages(state).await?;
-        self.add_instructions(state).await?;
-        let reply = self
-            .agent
-            .think(&self.model, &state.work, specs, cancel)
-            .await?;
-        state.record_reply(reply);
+        self.add_instructions(state, scope).await?;
+        let calls = ModelCalls {
+            agent: &self.agent,
+            model: &self.model,
+            hook: &self.hook,
+            scope,
+        };
+        calls.ask(state).await?;
         self.keep_messages(state).await
     }
 }
 
-fn continue_after(action: OutcomeAction) -> Result<(), RunError> {
+async fn call_in_time(
+    tool: &dyn Tool,
+    call: &ToolCall,
+    scope: &RunScope<'_>,
+) -> Option<Result<ToolOutput, ToolError>> {
+    if scope.budget.work_is_over() {
+        return Some(Err(ToolError::refused(TOOLS_OFF)));
+    }
+    let running = tool.call(call.args.clone());
+    timeout_at(scope.budget.work_until, running).await.ok()
+}
+
+pub(crate) fn continue_after(action: OutcomeAction) -> Result<(), RunError> {
     match action {
         OutcomeAction::Stop(why) => Err(RunError::Stopped(why)),
         OutcomeAction::Proceed => Ok(()),

@@ -35,10 +35,12 @@ fn rejecting_a_call_records_it_in_the_task() -> Result<(), Box<dyn std::error::E
             output: workspace.join("output"),
             expected: None,
             allowed_tools: vec!["read_input".into(), "write_output".into()],
+            limits: Default::default(),
         },
         workspace,
         endpoint: "http://127.0.0.1:1/v1".into(),
         model: "fixture-model".into(),
+        model_parameters: Default::default(),
     })?;
     let store = Arc::new(Mutex::new(store));
     let approvals = TaskApprovals::new(store.clone(), id.clone());

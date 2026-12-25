@@ -9,7 +9,7 @@ use agent_harness_openai::OpenAi;
 use agent_platform_agent::{
     TaskJournal,
     store::TaskStore,
-    task::{CancellationToken, FileTask, Progress, TASK_TIMEOUT, TaskReport, run_file_task},
+    task::{CancellationToken, FileTask, Progress, TaskReport, run_file_task},
 };
 use std::sync::{Arc, Mutex};
 
@@ -33,6 +33,7 @@ pub fn connect(request: &Request) -> Result<OpenAi, Message> {
         key,
         MODEL_REQUEST_TIMEOUT,
     )
+    .map(|model| model.parameters(request.model_parameters.clone()))
     .map_err(|_| Message::ModelClientFailed)
 }
 
@@ -75,7 +76,7 @@ pub async fn execute_task(
         cancellation.cancel();
     }
     Notice::TaskStarted(&task_id).show(locale);
-    let result = run_file_task(model, task, progress, cancellation, journal, TASK_TIMEOUT).await;
+    let result = run_file_task(model, task, progress, cancellation, journal).await;
     let mut store = store.lock().map_err(|_| Message::TaskRecordPoisoned)?;
     store
         .finish(&task_id, generation, &result)

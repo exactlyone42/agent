@@ -194,6 +194,21 @@ fn every_old_version_is_upgraded_after_a_checked_backup() -> TestResult {
 }
 
 #[test]
+fn a_program_that_only_reads_can_show_every_old_version() -> TestResult {
+    for version in 1..=SCHEMAS.len() {
+        let old = OldStore::new(version)?;
+        let store = TaskStore::read(&old.path())?;
+        let events = store.events("done", 0)?;
+        assert_eq!(events.len(), 2, "version {version}");
+        assert!(events.iter().all(|event| event.model_call.is_none()));
+        assert_eq!(store.result("done")?.assistant_message, None);
+        drop(store);
+        assert_eq!(version_of(&old.path())?, version as i64);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_new_database_needs_no_backup() -> TestResult {
     let directory = tempfile::tempdir()?;
     let path = directory.path().join(DATABASE);

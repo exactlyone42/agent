@@ -1,5 +1,8 @@
 use crate::prelude::*;
-use crate::{AgentId, AgentIdentity, CapabilityBinding, Goal, Work, ask_model::ask_model};
+use crate::{
+    AgentId, AgentIdentity, CapabilityBinding, Goal, ModelError, ModelReply, Work,
+    ask_model::ask_model,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MortalAgent {
@@ -35,7 +38,7 @@ impl MortalAgent {
         work: &Work,
         specs: &[ToolSpec],
         cancel: &CancellationToken,
-    ) -> Result<Message, RunError> {
+    ) -> Result<ModelReply, ModelError> {
         ask_model(model, work.messages(), specs, cancel).await
     }
 }

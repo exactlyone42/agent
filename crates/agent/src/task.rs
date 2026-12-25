@@ -2,10 +2,10 @@ use crate::file_check::verification::{VerificationError, verify_file};
 use crate::prelude::*;
 use crate::read_input::ReadInput;
 use crate::runtime::agent_runtime::AgentRuntime;
-use crate::task_settings::TASK_MAX_TURNS;
+use crate::task_limits::TaskLimits;
 use crate::write_output::{Artifact, WriteOutput};
 use agent_harness::{AgentId, AgentIdentity};
-use agent_harness_capabilities::{Loop, ToolCalling};
+use agent_harness_capabilities::{Loop, TextToolCalls, ToolCalling};
 use schemars::JsonSchema;
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
@@ -17,6 +17,8 @@ pub struct FileTask {
     pub expected: Option<String>,
     #[serde(default)]
     pub allowed_tools: Vec<String>,
+    #[serde(default)]
+    pub limits: TaskLimits,
 }
 
 impl FileTask {
@@ -42,7 +44,7 @@ pub struct TaskReport {
 pub enum TaskError {
     #[error("the task was stopped")]
     Cancelled { artifact_created: bool },
-    #[error("the task content is outside the length limits")]
+    #[error("the task text, the expected content or a run limit is outside the allowed range")]
     InvalidTask,
     #[error("the source must be a regular file within the size limit")]
     InvalidInput,
@@ -50,6 +52,8 @@ pub enum TaskError {
     Input(#[source] std::io::Error),
     #[error("the model run failed")]
     Harness(#[source] RunError),
+    #[error("the model service has no quota left")]
+    OutOfQuota,
     #[error("the task timed out")]
     Timeout,
     #[error("the tool state is invalid, so the artifact cannot be confirmed")]
@@ -64,7 +68,10 @@ pub enum TaskError {
 
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ReadArgs {}
+pub(crate) struct ReadArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) offset: Option<usize>,
+}
 
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -92,14 +99,14 @@ pub async fn run_file_task(
     progress: Progress,
     cancellation: CancellationToken,
     hook: impl Hook,
-    timeout: Duration,
 ) -> Result<TaskReport, TaskError> {
     if cancellation.is_cancelled() {
         return Err(TaskError::Cancelled {
             artifact_created: progress.artifact.is_some(),
         });
     }
-    if task.prompt.trim().is_empty()
+    if !task.limits.in_range()
+        || task.prompt.trim().is_empty()
         || task.prompt.len() as u64 > FILE_LIMIT
         || task
             .expected
@@ -134,16 +141,21 @@ pub async fn run_file_task(
         model,
     )
     .hook(hook)
-    .tool(ReadInput(Arc::new(Mutex::new(input)), cancellation.clone()))
+    .tool(ReadInput {
+        source: Mutex::new(input),
+        page_bytes: task.limits.page_bytes(),
+        cancellation: cancellation.clone(),
+    })
     .tool(WriteOutput {
         path: task.output,
         allowed: allow_write,
         artifact: artifact.clone(),
         cancellation: cancellation.clone(),
     })
-    .capability(Loop::new().max_turns(TASK_MAX_TURNS))
+    .capability(Loop::new().max_turns(task.limits.turns))
     .capability(ToolCalling::new())
-    .time_limit(timeout);
+    .capability(TextToolCalls::default())
+    .time_limit(task.limits.time());
     let response = agent.run(progress.messages, &cancellation).await;
     let mut guard = artifact.lock().map_err(|_| TaskError::State)?;
     let assistant_message = response.result.map_err(|error| match error {
@@ -151,6 +163,9 @@ pub async fn run_file_task(
             artifact_created: guard.is_some(),
         },
         RunError::TimedOut => TaskError::Timeout,
+        RunError::Model(error) if error.failure == ModelFailure::OutOfQuota => {
+            TaskError::OutOfQuota
+        }
         error => TaskError::Harness(error),
     })?;
     let artifact = guard.as_mut().ok_or(TaskError::MissingArtifact)?;

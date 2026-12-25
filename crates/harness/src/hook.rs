@@ -1,4 +1,6 @@
 use crate::prelude::*;
+use crate::{ModelFailure, Usage};
+use std::time::Duration;
 
 pub struct Dispatch<'a> {
     pub turn: usize,
@@ -23,6 +25,15 @@ pub struct Outcome<'a> {
     pub call: &'a ToolCall,
     pub result: ToolResult,
     pub content: &'a str,
+    pub source_hash: Option<&'a str>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ModelCall {
+    pub turn: usize,
+    pub attempt: usize,
+    pub duration: Duration,
+    pub result: Result<Usage, ModelFailure>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -37,6 +48,10 @@ pub trait Hook: Send + Sync {
     }
 
     fn on_outcome(&self, _: Outcome<'_>) -> impl Future<Output = OutcomeAction> + Send {
+        async { OutcomeAction::Proceed }
+    }
+
+    fn on_model_call(&self, _: ModelCall) -> impl Future<Output = OutcomeAction> + Send {
         async { OutcomeAction::Proceed }
     }
 

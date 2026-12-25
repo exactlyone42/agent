@@ -5,11 +5,16 @@ pub fn en_task_text(error: &TaskError) -> &'static str {
         TaskError::Cancelled { .. } => {
             "The task was stopped; if an artifact was created, check it before continuing"
         }
-        TaskError::InvalidTask => "The task content is outside the length limits",
+        TaskError::InvalidTask => {
+            "The task text, the expected content or a run limit is outside the allowed range"
+        }
         TaskError::InvalidInput => "The source must be a regular file within the size limit",
         TaskError::Input(_) => "Could not open the authorized source file",
         TaskError::Harness(_) => {
             "The model run failed; there may be a partial artifact, so check it before continuing"
+        }
+        TaskError::OutOfQuota => {
+            "The usage quota of the model service is used up; continue the task after the quota is restored"
         }
         TaskError::Timeout => {
             "The task timed out; there may be a partial artifact, so check it before continuing"

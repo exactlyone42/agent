@@ -89,6 +89,7 @@ async fn outcome(gate: &ApprovalGate<Fake>) -> OutcomeAction {
         call: &call(),
         result: ToolResult::Succeeded,
         content: "read",
+        source_hash: None,
     })
     .await
 }

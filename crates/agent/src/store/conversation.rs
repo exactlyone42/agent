@@ -1,5 +1,7 @@
 use crate::prelude::*;
-use crate::store::approval_limits::EXPECTED_ROWS_CHANGED;
+use crate::store::{
+    approval_limits::EXPECTED_ROWS_CHANGED, sqlite_settings::RUN_RECORDS_SCHEMA_VERSION,
+};
 
 impl TaskStore {
     pub fn save_message(&self, task_id: &str, message: &Message) -> Result<(), StoreError> {
@@ -17,6 +19,20 @@ impl TaskStore {
             .iter()
             .map(|json| serde_json::from_str(json).map_err(|_| StoreError::NotResumable))
             .collect()
+    }
+
+    pub(crate) fn last_answer(&self, task_id: &str) -> Result<Option<String>, StoreError> {
+        if self.schema_version < RUN_RECORDS_SCHEMA_VERSION {
+            return Ok(None);
+        }
+        let messages = self.messages(task_id)?;
+        Ok(messages
+            .into_iter()
+            .rev()
+            .find_map(|message| match message {
+                Message::Assistant { text, calls } if calls.is_empty() => Some(text),
+                _ => None,
+            }))
     }
 }
 

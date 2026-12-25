@@ -1,8 +1,8 @@
 use agent_harness::{
     AgentId, AgentIdentity, CancellationToken, Capability, CapabilityContext, Dispatch,
-    DispatchAction, Event, Hook, Intent, Message, Model, ModelError, MortalAgent, Outcome,
-    OutcomeAction, RunError, RunOutput, StopReason, Tool, ToolCall, ToolError, ToolFuture,
-    ToolSpec,
+    DispatchAction, Event, Hook, Intent, Message, Model, ModelError, ModelFailure, ModelReply,
+    MortalAgent, Outcome, OutcomeAction, RunError, RunOutput, StopReason, Tool, ToolCall,
+    ToolError, ToolFuture, ToolSpec,
 };
 use agent_harness_capabilities::{Loop, ToolCalling};
 use agent_platform_agent::agent_runtime::AgentRuntime;
@@ -32,13 +32,14 @@ impl Script {
 }
 
 impl Model for Script {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         self.asked.fetch_add(1, Ordering::SeqCst);
         self.replies
             .lock()
             .unwrap()
             .pop_front()
-            .unwrap_or_else(|| Err(ModelError("腳本用完".into())))
+            .unwrap_or_else(|| Err(ModelError::new(ModelFailure::BadReply, "腳本用完")))
+            .map(Into::into)
     }
 }
 
@@ -65,7 +66,7 @@ impl Tool for Counter {
             if let Some(cancel) = &self.cancel_on_call {
                 cancel.cancel();
             }
-            Ok("已計數".into())
+            Ok("已計數".to_owned().into())
         })
     }
 }
@@ -367,9 +368,9 @@ async fn endless_tool_calls_hit_the_limit_and_never_count_as_success() {
 #[tokio::test]
 async fn model_error_is_returned() {
     let (_, tool) = counter();
-    let model = Script::new(vec![Err(ModelError("斷線".into()))]);
+    let model = Script::new(vec![Err(ModelError::new(ModelFailure::Refused, "拒絕"))]);
     let result = run(runtime(model, tool, 8)).await.result;
-    assert!(matches!(result, Err(RunError::Model(e)) if e.0 == "斷線"));
+    assert!(matches!(result, Err(RunError::Model(e)) if e.message == "拒絕"));
 }
 
 fn verifier_runtime(
@@ -599,6 +600,7 @@ async fn the_first_received_answer_is_kept_when_a_later_event_answers_again() {
 
 const NOT_RUN: &str = "the tool was not run because the run stopped";
 const RESULT_UNKNOWN: &str = "the tool was started, but the run stopped before its result arrived";
+const TOOLS_OFF: &str = "the tool was not run because the time for this task is almost over";
 
 fn calls_reply(calls: &[(&str, &str, Value)]) -> Result<Message, ModelError> {
     Ok(Message::Assistant {
@@ -709,22 +711,25 @@ async fn a_cancel_between_two_calls_keeps_the_first_result_and_marks_the_second(
     assert_eq!(out.messages[3], tool_message("v2", NOT_RUN, true));
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_tool_cut_off_by_the_time_limit_is_reported_as_unknown_not_as_not_run() {
     let (_, tool) = counter();
-    let model = Script::new(vec![calls_reply(&[
-        ("a", "count", json!({})),
-        ("b", "stuck", json!({})),
-        ("c", "count", json!({})),
-    ])]);
+    let model = Script::new(vec![
+        calls_reply(&[
+            ("a", "count", json!({})),
+            ("b", "stuck", json!({})),
+            ("c", "count", json!({})),
+        ]),
+        Ok(Message::text("整理")),
+    ]);
     let out = run(runtime(model, tool, 8)
         .tool(Stuck)
         .time_limit(Duration::from_millis(20)))
     .await;
-    assert_paired(&out, &["a", "b", "c"], StopReason::TimedOut);
+    assert_paired(&out, &["a", "b", "c"], StopReason::Completed);
     assert_eq!(out.messages[2], tool_message("a", "已計數", false));
     assert_eq!(out.messages[3], tool_message("b", RESULT_UNKNOWN, true));
-    assert_eq!(out.messages[4], tool_message("c", NOT_RUN, true));
+    assert_eq!(out.messages[4], tool_message("c", TOOLS_OFF, true));
 }
 
 #[tokio::test]
@@ -820,7 +825,10 @@ async fn the_turn_limit_and_a_model_error_keep_their_own_reasons() {
     assert_paired(&limited, &["a"], StopReason::LimitReached);
     let (_, tool) = counter();
     let broken = run(runtime(
-        Script::new(vec![call_reply("a"), Err(ModelError("斷線".into()))]),
+        Script::new(vec![
+            call_reply("a"),
+            Err(ModelError::new(ModelFailure::Refused, "拒絕")),
+        ]),
         tool,
         8,
     ))

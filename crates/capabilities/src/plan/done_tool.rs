@@ -64,6 +64,6 @@ impl Tool for PlanDoneTool {
     }
 
     fn call(&self, args: Value) -> ToolFuture<'_> {
-        Box::pin(self.finish(args))
+        Box::pin(async move { self.finish(args).await.map(Into::into) })
     }
 }

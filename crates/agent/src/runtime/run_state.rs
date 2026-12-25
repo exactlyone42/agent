@@ -4,7 +4,9 @@ use agent_harness::{CapabilityContext, Work};
 use std::collections::VecDeque;
 
 const NOT_RUN: &str = "the tool was not run because the run stopped";
-const RESULT_UNKNOWN: &str = "the tool was started, but the run stopped before its result arrived";
+pub const RESULT_UNKNOWN: &str =
+    "the tool was started, but the run stopped before its result arrived";
+pub const TOOLS_OFF: &str = "the tool was not run because the time for this task is almost over";
 
 pub struct RunState {
     pub work: Work,
@@ -154,6 +156,14 @@ impl RunState {
         for note in std::mem::take(&mut self.notes) {
             self.work.push(Message::User(note));
         }
+    }
+
+    pub fn record_last_reply(&mut self, reply: Message) {
+        let (Message::User(text)
+        | Message::Assistant { text, .. }
+        | Message::Tool { content: text, .. }) = reply;
+        self.work.push(Message::text(text.clone()));
+        self.answer = Some(text);
     }
 
     pub fn record_reply(&mut self, reply: Message) {

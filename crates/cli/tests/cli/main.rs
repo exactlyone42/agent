@@ -23,8 +23,11 @@ mod instruct_task;
 mod invalid_configuration;
 mod invalid_state_directory;
 mod locale_selection;
+mod model_calls;
+mod model_failures;
 mod open_database;
 mod outcome;
+mod output_call;
 mod output_only_task;
 mod planned_call;
 mod queries_refuse_missing;
@@ -35,13 +38,16 @@ mod running;
 mod serve_connection;
 mod stored_result;
 mod task_id_of;
+mod task_limits;
 mod task_results;
 mod text_message;
+mod text_tool_calls;
 mod tool_call_message;
 mod url_policy;
 mod usage_with;
 mod write_json;
 mod write_redirect;
+mod write_reply;
 
 #[cfg(target_os = "linux")]
 mod cancel_around_write;

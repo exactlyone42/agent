@@ -1,6 +1,6 @@
 use agent_harness::{
-    AgentId, AgentIdentity, CancellationToken, Message, Model, ModelError, MortalAgent, RunError,
-    RunOutput, StopReason, Tool, ToolError, ToolFuture, ToolSpec,
+    AgentId, AgentIdentity, CancellationToken, Message, Model, ModelError, ModelFailure,
+    ModelReply, MortalAgent, RunError, RunOutput, StopReason, Tool, ToolFuture, ToolSpec,
 };
 use agent_harness_capabilities::{
     CheckFuture, Checks, Loop, PlanBoard, PlanDoneTool, PlanSetTool, Planner, Step, StepCheck,
@@ -32,13 +32,18 @@ impl Script {
 }
 
 impl Model for Script {
-    async fn complete(&self, messages: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(
+        &self,
+        messages: &[Message],
+        _: &[ToolSpec],
+    ) -> Result<ModelReply, ModelError> {
         self.seen.lock().unwrap().push(messages.to_vec());
         self.replies
             .lock()
             .unwrap()
             .pop_front()
-            .ok_or(ModelError("script is empty".into()))
+            .map(Into::into)
+            .ok_or_else(|| ModelError::new(ModelFailure::BadReply, "the script is empty"))
     }
 }
 
@@ -59,7 +64,7 @@ impl Tool for Work {
     fn call(&self, _: Value) -> ToolFuture<'_> {
         Box::pin(async move {
             self.runs.fetch_add(1, Ordering::SeqCst);
-            Ok::<String, ToolError>("worked".into())
+            Ok("worked".to_owned().into())
         })
     }
 }

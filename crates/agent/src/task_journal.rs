@@ -2,7 +2,7 @@ use crate::prelude::*;
 use crate::task_approval::{TaskGate, task_gate};
 use agent_harness::{Dispatch, DispatchAction, Outcome, OutcomeAction};
 
-const NOT_SAVED: &str = "the conversation could not be saved";
+const NOT_SAVED: &str = "the progress of the task could not be saved";
 const NOT_READ: &str = "the added instructions could not be read";
 
 pub struct TaskJournal {
@@ -23,6 +23,17 @@ impl TaskJournal {
             task_id,
         }
     }
+
+    fn save(&self, save: impl FnOnce(&mut TaskStore) -> Result<(), StoreError>) -> OutcomeAction {
+        let saved = self
+            .store
+            .lock()
+            .is_ok_and(|mut store| save(&mut store).is_ok());
+        if saved {
+            return OutcomeAction::Proceed;
+        }
+        OutcomeAction::Stop(NOT_SAVED.into())
+    }
 }
 
 impl Hook for TaskJournal {
@@ -34,15 +45,12 @@ impl Hook for TaskJournal {
         self.gate.on_outcome(event).await
     }
 
+    async fn on_model_call(&self, call: ModelCall) -> OutcomeAction {
+        self.save(|store| store.save_model_call(&self.task_id, call))
+    }
+
     async fn on_message(&self, message: &Message) -> OutcomeAction {
-        let saved = self
-            .store
-            .lock()
-            .is_ok_and(|store| store.save_message(&self.task_id, message).is_ok());
-        if saved {
-            return OutcomeAction::Proceed;
-        }
-        OutcomeAction::Stop(NOT_SAVED.into())
+        self.save(|store| store.save_message(&self.task_id, message))
     }
 
     async fn instructions(&self) -> Result<Vec<String>, String> {

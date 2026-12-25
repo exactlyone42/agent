@@ -72,7 +72,7 @@ fn interrupt_case((already_written, write_failed, signal): (bool, bool, i32)) {
         let (status, events) = stored_result(&case, &task_id);
         assert_eq!(status["recorded_state"], "running");
         assert_eq!(status["state"], "interrupted");
-        assert_eq!(events.len(), if already_written { 4 } else { 1 });
+        assert_eq!(events.len(), if already_written { 5 } else { 1 });
         assert_eq!(status["artifact_created"], Value::Null);
     } else {
         assert_eq!(outcome.code(), Some(130), "{}", outcome.stderr);

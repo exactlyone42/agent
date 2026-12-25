@@ -1,20 +1,22 @@
 use crate::prelude::*;
 use crate::task::ReadArgs;
 use crate::task_settings::READ_INPUT_DESCRIPTION;
+use crate::text_page::text_page;
 use crate::tool_refusal::ToolRefusal;
 use agent_harness::ToolFuture;
 
-pub(crate) struct ReadInput(
-    pub(crate) Arc<Mutex<Option<File>>>,
-    pub(crate) CancellationToken,
-);
+pub(crate) struct ReadInput {
+    pub(crate) source: Mutex<Option<File>>,
+    pub(crate) page_bytes: usize,
+    pub(crate) cancellation: CancellationToken,
+}
 
 impl ReadInput {
-    fn read(&self) -> Result<String, ToolError> {
-        if self.1.is_cancelled() {
+    fn read(&self, offset: usize) -> Result<ToolOutput, ToolError> {
+        if self.cancellation.is_cancelled() {
             return Err(ToolRefusal::ReadCancelled.into());
         }
-        let mut guard = self.0.lock().map_err(|_| ToolRefusal::SourceState)?;
+        let mut guard = self.source.lock().map_err(|_| ToolRefusal::SourceState)?;
         let file = guard.as_mut().ok_or(ToolRefusal::ReadNotAuthorized)?;
         file.seek(SeekFrom::Start(0)).map_err(ToolError::failed)?;
         let mut content = String::new();
@@ -24,7 +26,12 @@ impl ReadInput {
         if content.len() as u64 > FILE_LIMIT {
             return Err(ToolRefusal::SourceTooLarge.into());
         }
-        Ok(content)
+        let page =
+            text_page(&content, offset, self.page_bytes).ok_or(ToolRefusal::OffsetOutside)?;
+        Ok(ToolOutput {
+            content: page,
+            source_hash: Some(digest(&content)),
+        })
     }
 }
 
@@ -35,8 +42,9 @@ impl Tool for ReadInput {
 
     fn call(&self, args: serde_json::Value) -> ToolFuture<'_> {
         Box::pin(async move {
-            serde_json::from_value::<ReadArgs>(args).map_err(|_| ToolRefusal::InvalidArguments)?;
-            self.read()
+            let args = serde_json::from_value::<ReadArgs>(args)
+                .map_err(|_| ToolRefusal::InvalidArguments)?;
+            self.read(args.offset.unwrap_or_default())
         })
     }
 }
@@ -50,7 +58,11 @@ mod tests {
     async fn a_cancelled_reader_refuses() {
         let cancellation = CancellationToken::new();
         cancellation.cancel();
-        let reader = ReadInput(Arc::default(), cancellation);
+        let reader = ReadInput {
+            source: Mutex::default(),
+            page_bytes: 1,
+            cancellation,
+        };
         let refused = reader
             .call(json!({}))
             .await

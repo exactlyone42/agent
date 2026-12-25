@@ -36,6 +36,7 @@ pub struct TaskResult {
     pub state: String,
     pub recorded_state: String,
     pub verification: VerificationOutcome,
+    pub assistant_message: Option<String>,
     pub files: Vec<FileResult>,
 }
 
@@ -47,6 +48,7 @@ impl TaskStore {
             .filter(|_| record.artifact_created != Some(false));
         Ok(TaskResult {
             verification: verification_of(&record, written.as_ref()),
+            assistant_message: self.last_answer(task_id)?,
             files: written.map(file_result).into_iter().collect(),
             task_id: record.task_id,
             state: record.state,

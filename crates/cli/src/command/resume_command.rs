@@ -32,10 +32,7 @@ pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, M
 
 fn unchanged_request(spec: &TaskSpec) -> Result<Request, Message> {
     let changed = || Message::TaskFilesChanged(spec.task_file.clone());
-    let request = Request::load(&spec.task_file).map_err(|error| match error {
-        Message::EndpointRejected => error,
-        _ => changed(),
-    })?;
+    let request = Request::load(&spec.task_file).map_err(|_| changed())?;
     if request.spec(&spec.workspace, &spec.task_file) != *spec {
         return Err(changed());
     }

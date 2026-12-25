@@ -45,10 +45,12 @@ fn only_one_of_two_terminals_resumes_a_task() {
         kinds,
         [
             ("started", &json!(1)),
+            ("model_called", &json!(1)),
             ("approval_granted", &json!(1)),
             ("tool_dispatched", &json!(1)),
             ("tool_succeeded", &json!(1)),
             ("resumed", &json!(2)),
+            ("model_called", &json!(2)),
             ("needs_review", &json!(2)),
         ]
     );

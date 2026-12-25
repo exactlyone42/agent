@@ -1,6 +1,6 @@
-use agent_harness::{Message, Model, ModelError, ToolSpec};
+use agent_harness::{Message, Model, ModelError, ModelReply, ToolSpec};
 use agent_platform_agent::task::{
-    CancellationToken, FileTask, Progress, TASK_TIMEOUT, TaskError, TaskReport, run_file_task,
+    CancellationToken, FileTask, Progress, TaskError, TaskLimits, TaskReport, run_file_task,
 };
 use std::{
     path::PathBuf,
@@ -8,7 +8,6 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
-    time::Duration,
 };
 
 #[derive(Clone)]
@@ -31,31 +30,23 @@ impl MockModel {
 }
 
 impl Model for MockModel {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         self.asked.fetch_add(1, Ordering::SeqCst);
-        Ok(Message::text(self.reply))
+        Ok(Message::text(self.reply).into())
     }
 }
 
 struct SilentModel;
 
 impl Model for SilentModel {
-    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<Message, ModelError> {
+    async fn complete(&self, _: &[Message], _: &[ToolSpec]) -> Result<ModelReply, ModelError> {
         std::future::pending().await
     }
 }
 
 async fn run(model: MockModel, task: FileTask) -> Result<TaskReport, TaskError> {
     let progress = Progress::new(&task);
-    run_file_task(
-        model,
-        task,
-        progress,
-        CancellationToken::new(),
-        (),
-        TASK_TIMEOUT,
-    )
-    .await
+    run_file_task(model, task, progress, CancellationToken::new(), ()).await
 }
 
 fn task(prompt: String, expected: Option<String>) -> FileTask {
@@ -65,6 +56,7 @@ fn task(prompt: String, expected: Option<String>) -> FileTask {
         input: PathBuf::from("not-authorized-input"),
         output: PathBuf::from("not-authorized-output"),
         allowed_tools: Vec::new(),
+        limits: TaskLimits::default(),
     }
 }
 
@@ -87,15 +79,7 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
     let mut request = task("work".into(), None);
     request.allowed_tools.push("read_input".into());
     let progress = Progress::new(&request);
-    let result = run_file_task(
-        model.clone(),
-        request,
-        progress,
-        cancellation,
-        (),
-        TASK_TIMEOUT,
-    )
-    .await;
+    let result = run_file_task(model.clone(), request, progress, cancellation, ()).await;
     assert!(matches!(
         result,
         Err(TaskError::Cancelled {
@@ -105,19 +89,11 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
     assert!(model.requests() == 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_task_whose_model_never_answers_ends_as_a_timeout() {
     let request = task("work".into(), None);
     let progress = Progress::new(&request);
-    let result = run_file_task(
-        SilentModel,
-        request,
-        progress,
-        CancellationToken::new(),
-        (),
-        Duration::from_millis(20),
-    )
-    .await;
+    let result = run_file_task(SilentModel, request, progress, CancellationToken::new(), ()).await;
     assert!(matches!(result, Err(TaskError::Timeout)), "{result:?}");
 }
 

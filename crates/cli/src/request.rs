@@ -1,7 +1,9 @@
 use crate::prelude::*;
 use crate::{settings::SCHEME_HTTP, settings::SCHEME_HTTPS, settings::TASK_FILE_LIMIT};
+use agent_harness_openai::RESERVED_PARAMETERS;
 use agent_platform_agent::{input::open_checked, store::TaskSpec, task::FileTask};
 use serde::Deserialize;
+use serde_json::{Map, Value};
 use std::io::Read;
 
 #[derive(Deserialize)]
@@ -9,6 +11,8 @@ use std::io::Read;
 pub struct Request {
     pub endpoint: url::Url,
     pub model: String,
+    #[serde(default)]
+    pub model_parameters: Map<String, Value>,
     pub task: FileTask,
 }
 
@@ -24,6 +28,12 @@ impl Request {
             return Err(Message::TaskFileTooLarge);
         }
         let request: Self = serde_json::from_slice(&bytes).map_err(|_| Message::TaskFileInvalid)?;
+        if RESERVED_PARAMETERS
+            .iter()
+            .any(|name| request.model_parameters.contains_key(*name))
+        {
+            return Err(Message::TaskFileInvalid);
+        }
         request.check_endpoint()?;
         Ok(request)
     }
@@ -37,6 +47,7 @@ impl Request {
             workspace: workspace.into(),
             endpoint: self.endpoint.to_string(),
             model: self.model.clone(),
+            model_parameters: self.model_parameters.clone(),
             task,
         }
     }

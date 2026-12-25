@@ -87,6 +87,7 @@ impl FileTaskRun {
                 "input": self.source,
                 "output": self.artifact,
                 "allowed_tools": allowed,
+                "limits": {"read_kib": 1024},
                 "expected": self.expected()
             }
         }));
@@ -116,7 +117,7 @@ impl FileTaskRun {
         let state = self.expected_state();
         assert_eq!(status["recorded_state"], state);
         let last = if self.name == "receipt_failed" {
-            "tool_succeeded"
+            "model_called"
         } else {
             state
         };
@@ -280,7 +281,13 @@ fn check_definitions(request: &Value) {
     assert_eq!(write["description"], WRITE_OUTPUT_DESCRIPTION);
     assert_eq!(
         read["parameters"],
-        json!({"type": "object", "properties": {}, "additionalProperties": false})
+        json!({
+            "type": "object",
+            "properties": {
+                "offset": {"type": ["integer", "null"], "format": "uint", "minimum": 0}
+            },
+            "additionalProperties": false
+        })
     );
     assert_eq!(
         write["parameters"],

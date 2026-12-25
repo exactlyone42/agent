@@ -1,9 +1,13 @@
+use agent_harness::{ModelCall, ModelFailure, Usage};
 use agent_platform_agent::{
     store::{EVENT_TYPES, StoreError, TaskStore},
     task::{ArtifactState, TaskError, TaskReport},
 };
 use rusqlite::Connection;
-use std::{collections::BTreeSet, time::Instant};
+use std::{
+    collections::BTreeSet,
+    time::{Duration, Instant},
+};
 
 const DATABASE: &str = "tasks.sqlite3";
 
@@ -37,6 +41,7 @@ fn results_and_ordered_events_survive_reopen() -> Result<(), Box<dyn std::error:
         ),
         (Err(TaskError::Timeout), "outcome_unknown"),
         (Err(TaskError::State), "outcome_unknown"),
+        (Err(TaskError::OutOfQuota), "outcome_unknown"),
     ] {
         let mut store = TaskStore::open(&path)?;
         let task_id = store.start()?.0;
@@ -120,6 +125,49 @@ fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
+fn every_model_call_keeps_its_result_and_only_the_usage_it_was_given()
+-> Result<(), Box<dyn std::error::Error>> {
+    let directory = tempfile::tempdir()?;
+    let mut store = TaskStore::open(&directory.path().join(DATABASE))?;
+    let (id, _) = store.start()?;
+    let given = Usage {
+        input_tokens: Some(7),
+        output_tokens: None,
+    };
+    let results = [
+        (Ok(given), "replied"),
+        (Err(ModelFailure::Unreachable), "unreachable"),
+        (Err(ModelFailure::Unavailable), "unavailable"),
+        (Err(ModelFailure::OutOfQuota), "out_of_quota"),
+        (Err(ModelFailure::Refused), "refused"),
+        (Err(ModelFailure::BadReply), "bad_reply"),
+        (Err(ModelFailure::TimedOut), "timed_out"),
+        (Err(ModelFailure::Cancelled), "cancelled"),
+    ];
+    for (attempt, (result, _)) in (1..).zip(results) {
+        let call = ModelCall {
+            turn: 3,
+            attempt,
+            duration: Duration::from_millis(1500),
+            result,
+        };
+        store.save_model_call(&id, call)?;
+    }
+    let events = store.events(&id, 1)?;
+    let calls: Vec<_> = events
+        .iter()
+        .filter_map(|e| e.model_call.as_ref())
+        .collect();
+    assert!(calls.iter().all(|call| call.duration_ms == 1500));
+    assert!(calls.iter().map(|call| call.attempt).eq(1..=8));
+    let names: Vec<_> = calls.iter().map(|call| call.outcome.as_str()).collect();
+    assert_eq!(names, results.map(|(_, name)| name));
+    let usage = |index: usize| (calls[index].input_tokens, calls[index].output_tokens);
+    assert_eq!((usage(0), usage(1)), ((Some(7), None), (None, None)));
+    Ok(())
+}
+
+#[test]
 fn published_event_types_are_those_of_version_three_and_the_later_ones() {
     let mut accepted: BTreeSet<_> = include_str!("../../../sql/store_v3.sql")
         .split_once("event_type IN (")
@@ -129,7 +177,12 @@ fn published_event_types_are_those_of_version_three_and_the_later_ones() {
         .split(',')
         .map(|name| name.trim().trim_matches('\''))
         .collect();
-    accepted.extend(["resumed", "instruction_added", "instruction_missed"]);
+    accepted.extend([
+        "resumed",
+        "instruction_added",
+        "instruction_missed",
+        "model_called",
+    ]);
     assert_eq!(accepted, BTreeSet::from(EVENT_TYPES));
 }
 

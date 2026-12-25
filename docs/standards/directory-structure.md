@@ -95,7 +95,7 @@
 | 概念 | 通用或契約放這裡                                     | 具體實作或接線放這裡                                                                                | 看名稱分辨                                        |
 | ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | 批准 | `approval` crate：`ApprovalGate<S>`、`ApprovalStore` | `agent/src/task_approval/`：`TaskApprovals`（實作 `ApprovalStore`）、`TaskGate`（套上任務庫的閘門） | 前綴 `Task` 表示已接任務庫                        |
-| 能力 | `harness` crate：`Capability`、`CapabilityBinding`   | `capabilities` crate：`Loop`、`ToolCalling`、`Planner`                                              | 契約在核心，實作在 `capabilities`；核心不依賴實作 |
+| 能力 | `harness` crate：`Capability`、`CapabilityBinding`   | `capabilities` crate：`Loop`、`ToolCalling`、`TextToolCalls`、`Planner`                             | 契約在核心，實作在 `capabilities`；核心不依賴實作 |
 
 契約放核心而不放進 `capabilities`，是因為 `harness` 要執行能力、`capabilities` 又依賴 `harness`，反過來放會變成互相依賴。
 

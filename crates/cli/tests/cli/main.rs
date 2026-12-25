@@ -1,6 +1,7 @@
 mod accept_loop;
 mod assert_contract;
 mod await_flag;
+mod cancel_task;
 mod case;
 mod closed_output;
 mod collect_lines;
@@ -16,6 +17,7 @@ mod file_task_handler;
 mod file_task_run;
 mod file_tasks;
 mod follow_events;
+mod held_task;
 mod invalid_configuration;
 mod invalid_state_directory;
 mod locale_selection;
@@ -39,6 +41,8 @@ mod usage_with;
 mod write_json;
 mod write_redirect;
 
+#[cfg(target_os = "linux")]
+mod cancel_around_write;
 #[cfg(unix)]
 mod empty_store;
 #[cfg(unix)]
@@ -79,3 +83,5 @@ mod sync_pipes;
 mod tool_records;
 #[cfg(unix)]
 mod unreadable_database_path;
+#[cfg(target_os = "linux")]
+mod write_once;

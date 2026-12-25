@@ -7,7 +7,7 @@ pub const LANGUAGE_ENV_PRIORITY: [&str; 4] = [LANGUAGE_ENV, "LC_ALL", "LC_MESSAG
 pub const TRADITIONAL_CHINESE_TAGS: [&str; 4] = ["zh-tw", "zh-hant", "zh-hk", "zh-mo"];
 pub const APP_NAME: &str = "agent-platform";
 pub const DATABASE_FILE: &str = "tasks.sqlite3";
-pub const CONTRACT_VERSION: &str = "1.3";
+pub const CONTRACT_VERSION: &str = "1.4";
 pub const COMMAND_HELP: &str = "--help";
 pub const COMMAND_VERSION: &str = "version";
 pub const COMMAND_STATUS: &str = "status";
@@ -15,8 +15,9 @@ pub const COMMAND_EVENTS: &str = "events";
 pub const COMMAND_RUN: &str = "run";
 pub const COMMAND_LIST: &str = "list";
 pub const COMMAND_RESULT: &str = "result";
+pub const COMMAND_CANCEL: &str = "cancel";
 pub const OPTION_FOLLOW: &str = "--follow";
-pub const COMMANDS: [&str; 7] = [
+pub const COMMANDS: [&str; 8] = [
     COMMAND_HELP,
     COMMAND_VERSION,
     COMMAND_RUN,
@@ -24,6 +25,7 @@ pub const COMMANDS: [&str; 7] = [
     COMMAND_EVENTS,
     COMMAND_LIST,
     COMMAND_RESULT,
+    COMMAND_CANCEL,
 ];
 pub const SCHEME_HTTP: &str = "http";
 pub const SCHEME_HTTPS: &str = "https";
@@ -32,5 +34,7 @@ pub const TASK_FILE_LIMIT_KIB: u64 = 64;
 pub const TASK_FILE_LIMIT: u64 = TASK_FILE_LIMIT_KIB * BYTES_PER_KIB;
 pub const MODEL_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 pub const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(200);
+pub const CANCEL_CHECK_INTERVAL: Duration = Duration::from_millis(500);
+pub const CANCEL_WAIT: Duration = Duration::from_secs(10);
 pub const INTERRUPTED_EXIT_CODE: u8 = 130;
 pub const REVIEW_NEEDED_EXIT_CODE: u8 = 2;

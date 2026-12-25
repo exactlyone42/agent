@@ -11,8 +11,10 @@ mod request;
 mod settings;
 mod state_dir;
 mod text;
+mod watch_cancel;
 
 use command::{
+    cancel_command::cancel_command,
     events_command::{events_command, follow_command},
     help_command::help_command,
     list_command::list_command,
@@ -42,6 +44,7 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
         (Some(COMMAND_LIST), []) => list_command(None),
         (Some(COMMAND_LIST), [after]) => list_command(Some(id(after)?)),
         (Some(COMMAND_RESULT), [task_id]) => result_command(id(task_id)?),
+        (Some(COMMAND_CANCEL), [task_id]) => cancel_command(locale, id(task_id)?),
         (Some(COMMAND_EVENTS), [task_id]) => events_command(id(task_id)?, None),
         (Some(COMMAND_EVENTS), [task_id, follow]) if follow == OPTION_FOLLOW => {
             follow_command(locale, id(task_id)?, None)

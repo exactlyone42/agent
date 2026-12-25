@@ -56,6 +56,7 @@ pub mod store {
     pub(crate) mod task_events;
     pub(crate) mod task_list;
     pub(crate) mod task_lock;
+    pub(crate) mod task_requests;
     pub(crate) mod task_state;
     pub(crate) mod task_store;
     pub(crate) mod written_file;

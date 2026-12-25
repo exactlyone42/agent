@@ -1,49 +1,11 @@
-use crate::await_flag::await_flag;
-use crate::case::Case;
-use crate::completion::completion;
-use crate::fake_server::FakeServer;
+use crate::held_task::{HeldTask, WAIT};
 use crate::open_database::open_database;
 use crate::output_only_task::output_only_task;
 use crate::run_each::run_each;
 use crate::stored_result::stored_result;
-use crate::text_message::text_message;
-use crate::tool_call_message::tool_call_message;
-use crate::write_json::write_json;
 use serde_json::{Value, json};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
-
-const WAIT: Duration = Duration::from_secs(10);
-
-struct HeldTask {
-    case: Case,
-    server: FakeServer,
-    answer: Arc<AtomicBool>,
-}
-
-impl HeldTask {
-    fn new() -> Self {
-        let answer = Arc::new(AtomicBool::default());
-        let held = answer.clone();
-        let server = FakeServer::start(move |index, _, stream| {
-            let reply = match index {
-                1 => completion(
-                    tool_call_message("write", "write_output", &json!({"content": "kept"})),
-                    "tool_calls",
-                ),
-                _ => completion(text_message("done"), "stop"),
-            };
-            assert!(index == 1 || await_flag(&held, WAIT));
-            write_json(stream, &reply);
-        });
-        Self {
-            case: Case::new(),
-            server,
-            answer,
-        }
-    }
-}
 
 fn event_of(line: Option<String>) -> Value {
     serde_json::from_str(&line.expect("one event")).expect("event json")
@@ -53,10 +15,8 @@ fn event_of(line: Option<String>) -> Value {
 fn a_broken_reader_continues_from_its_last_event_until_the_task_ends() {
     let held = HeldTask::new();
     let case = &held.case;
-    let task = output_only_task(case, &held.server);
-    let running = case.spawn(case.cli(&["run", task.to_str().expect("task path")]));
-    let started = event_of(running.stdout_line(WAIT));
-    let task_id = started["task_id"].as_str().expect("task id");
+    let (running, task_id) = held.start();
+    let task_id = task_id.as_str();
     let mut first = case.spawn(case.cli(&["events", task_id, "--follow"]));
     let mut events = Vec::new();
     while events.last() != Some(&json!("tool_succeeded")) {

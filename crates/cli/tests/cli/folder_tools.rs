@@ -15,7 +15,7 @@ fn list(path: &str) -> Call {
 fn a_task_lists_reads_and_edits_files_in_its_folder() {
     let task = FolderTask::new(&[("a.txt", "one\ntwo\n"), ("notes/b.txt", "note")]);
     let run = task.run(vec![
-        ("list_files", json!({})),
+        list("."),
         list("notes"),
         read("./a.txt"),
         edit("a.txt", "two", "2"),
@@ -30,6 +30,19 @@ fn a_task_lists_reads_and_edits_files_in_its_folder() {
     let (status, _) = stored_result(&task.case, &task_id_of(&run.outcome.stderr));
     assert_eq!(status["state"], "needs_review");
     assert_eq!(status["artifact_created"], true);
+}
+
+#[test]
+fn listing_without_naming_a_folder_is_refused_and_can_be_corrected() {
+    let task = FolderTask::new(&[("a.txt", "one")]);
+    let run = task.run(vec![("list_files", json!({})), list(".")]);
+    assert_eq!(run.outcome.code(), Some(2), "{}", run.outcome.stderr);
+    assert!(
+        run.replies[0].contains("arguments are not allowed"),
+        "{}",
+        run.replies[0]
+    );
+    assert_eq!(run.replies[1], "a.txt");
 }
 
 #[test]

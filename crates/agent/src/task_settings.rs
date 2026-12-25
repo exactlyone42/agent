@@ -11,7 +11,7 @@ pub(crate) const READ_FILE_TOOL: &str = "read_file";
 pub(crate) const EDIT_FILE_TOOL: &str = "edit_file";
 pub(crate) const FOLDER_TOOLS: [&str; 3] = [LIST_FILES_TOOL, READ_FILE_TOOL, EDIT_FILE_TOOL];
 
-pub(crate) const LIST_FILES_DESCRIPTION: &str = "List one level of the task folder, or of a folder inside it; a name that ends with / is a folder, and links are counted but not listed";
+pub(crate) const LIST_FILES_DESCRIPTION: &str = "List one level of a folder; path is . for the task folder itself, or a folder inside it; a name that ends with / is a folder, and links are counted but not listed";
 pub(crate) const READ_FILE_DESCRIPTION: &str = "Read a text file in the task folder; a long file comes in parts, and offset is the byte where the next part starts";
 pub(crate) const EDIT_FILE_DESCRIPTION: &str = "Replace old_text with new_text in a text file in the task folder; read the file first, and copy old_text exactly so that it is found in one place only";
 

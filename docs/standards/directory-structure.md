@@ -66,6 +66,7 @@
 | 開發用的小工具或腳本（Python、Shell 等） | `scripts/`                                                                                           | 腳本不可放別處                                                                                                                                                                                                                                      |
 | 定期排程（systemd 計時器）與安裝腳本     | `scripts/schedule/`                                                                                  | 用法與退回見 `docs/standards/drift-review.md`                                                                                                                                                                                                       |
 | 提交與推送時要自動跑的檢查               | `.repo-policy/config.json`                                                                           | 只在這裡改檢查項目                                                                                                                                                                                                                                  |
+| 評測題目與獨立驗收程式                   | `crates/xtask/src/eval/`，用 `cargo xtask eval` 跑                                                   | 題目在 `eval_cases.rs`；判定對錯在 `check_folder.rs`，只看檔案，不看模型說了什麼                                                                                                                                                                    |
 | 品質檢查（格式、clippy、測試、變異測試） | `crates/xtask/`，用 `cargo xtask gate` 與 `cargo xtask all` 跑                                       | 結構檢查的登記表在 `crates/xtask/src/scan/structure_violations.rs`                                                                                                                                                                                  |
 | 命令輸出、除錯日誌、一次性試跑結果       | `.runtime/`                                                                                          | 不進 Git；別放在根目錄                                                                                                                                                                                                                              |
 | 新增 crate、頂層項目、crate 內新種類項目 | 先取得使用者同意                                                                                     | 同一次提交更新本文件與登記表                                                                                                                                                                                                                        |
@@ -80,15 +81,15 @@
 
 每個 crate 只放三樣：`Cargo.toml`（套件設定檔）、`src/`、`tests/`。需要 `build.rs`（編譯前先跑的程式）、`examples/`、`benches/`（效能測試）這類新項目，屬於結構變更，要先核准。
 
-| crate          | 責任                                                                                            | 不可含                           |
-| -------------- | ----------------------------------------------------------------------------------------------- | -------------------------------- |
-| `harness`      | 自寫的 agent 迴圈、事件契約與能力契約（`Capability` 介面、`Event`、`Intent`）                   | 特定模型或服務的接線；具體能力   |
-| `capabilities` | 具體能力的實作：迴圈、工具呼叫、計畫；只收事件、提出意圖                                        | 能力契約本身；排程、特定模型接線 |
-| `openai`       | 對 OpenAI 相容 Gateway（模型閘道）的接線                                                        | 批准、任務庫                     |
-| `approval`     | 通用的批准閘門與儲存介面（`ApprovalStore`），不認識任務庫                                       | 模型呼叫；任務庫                 |
-| `agent`        | 任務、任務庫、輸入檢查、驗證結果；`task_approval/` 把通用批准閘門接到任務庫                     | 命令列解析；批准判斷邏輯         |
-| `cli`          | 命令列入口與輸出                                                                                | 核心邏輯                         |
-| `xtask`        | 快檢（`cargo xtask gate`）、完整檢查（`cargo xtask all`）、組出計畫圖文版（`cargo xtask plan`） | 產品功能                         |
+| crate          | 責任                                                                                                                                  | 不可含                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `harness`      | 自寫的 agent 迴圈、事件契約與能力契約（`Capability` 介面、`Event`、`Intent`）                                                         | 特定模型或服務的接線；具體能力   |
+| `capabilities` | 具體能力的實作：迴圈、工具呼叫、計畫；只收事件、提出意圖                                                                              | 能力契約本身；排程、特定模型接線 |
+| `openai`       | 對 OpenAI 相容 Gateway（模型閘道）的接線                                                                                              | 批准、任務庫                     |
+| `approval`     | 通用的批准閘門與儲存介面（`ApprovalStore`），不認識任務庫                                                                             | 模型呼叫；任務庫                 |
+| `agent`        | 任務、任務庫、輸入檢查、驗證結果；`task_approval/` 把通用批准閘門接到任務庫                                                           | 命令列解析；批准判斷邏輯         |
+| `cli`          | 命令列入口與輸出                                                                                                                      | 核心邏輯                         |
+| `xtask`        | 快檢（`cargo xtask gate`）、完整檢查（`cargo xtask all`）、組出計畫圖文版（`cargo xtask plan`）、固定題目的評測（`cargo xtask eval`） | 產品功能                         |
 
 同一個名詞出現在兩處時的分工（使用者 2026-11-24 指出分類混淆）：一個概念只有一個家，另一處只能是接線或契約，名稱要看得出差別。
 
@@ -114,7 +115,7 @@
 | `design/`      | 設計、取捨與使用方式：每個部件做什麼、為什麼這樣做                          | `architecture.md`、`mortal-agent.md`、`agent-method.md`、`knowledge-plan.md`、`cli.md`                            |
 | `standards/`   | 規範與紀錄：品質要求、目錄地圖、記事格式、變異測試例外與既有債務            | `engineering-standards.md`、`directory-structure.md`、`records.md`、`mutation-equivalents.md`、`mutation-debt.md` |
 | `research/`    | 研究與評測：來源查證、驗收案例                                              | `sources.md`、`evaluation.md`、`task-splitting.md`                                                                |
-| `run-history/` | 跑題與實測記錄：每次評測的模型、分數與失敗原因，以及連真 Gateway 的實測結果 | `ple-runs.md`、`gateway-runs.md`                                                                                  |
+| `run-history/` | 跑題與實測記錄：每次評測的模型、分數與失敗原因，以及連真 Gateway 的實測結果 | `ple-runs.md`、`gateway-runs.md`、`eval-runs.md`                                                                  |
 | `diagrams/`    | 圖形成品與圖文版 PDF：現況圖、目標圖、計畫的圖文版                          | 現況與目標的架構圖與類別圖、`PLAN.pdf`                                                                            |
 
 ## 檔案與命名

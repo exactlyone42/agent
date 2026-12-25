@@ -24,6 +24,11 @@ fn a_call_written_as_text_must_be_sent_again() {
         "<invoke name=\"read_input\">",
         "<|tool_call_begin|>read_input",
         "[TOOL_CALLS] [{\"name\":\"read_input\"}]",
+        "<ns:tool_calls>[{\"name\":\"read_input\"}]</ns:tool_calls>",
+        "<ns:invoke name=\"read_input\">",
+        "<ns:parameter name=\"path\"></ns:parameter>",
+        "path</ns:invoke>",
+        "path</parameter>\n</tool_calls>",
     ] {
         let mut capability = TextToolCalls::default();
         let intents = proposals(&mut capability, Message::text(text));
@@ -40,6 +45,7 @@ fn plain_text_and_real_calls_are_left_alone() {
     }
     for reply in [
         Message::text("The tool call is finished."),
+        Message::text("See <https://example.com/tool_calls> and 1 < 2: invoke name=x."),
         Message::text(""),
         real_call,
     ] {
@@ -57,4 +63,15 @@ fn the_third_call_written_as_text_stops_the_run() {
     assert!(asks_again(&proposals(&mut capability, written())));
     let last = proposals(&mut capability, written());
     assert!(matches!(last.as_slice(), [Intent::Stop]));
+}
+
+#[test]
+fn a_real_call_in_between_starts_the_count_again() {
+    let mut capability = TextToolCalls::default();
+    let written = || Message::text("<tool_call>");
+    let real_call = Message::call("c1", "read_input", json!({}));
+    assert!(asks_again(&proposals(&mut capability, written())));
+    assert!(asks_again(&proposals(&mut capability, written())));
+    assert!(proposals(&mut capability, real_call).is_empty());
+    assert!(asks_again(&proposals(&mut capability, written())));
 }

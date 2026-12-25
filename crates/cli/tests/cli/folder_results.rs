@@ -1,4 +1,4 @@
-use crate::folder_task::{FolderTask, edit, read};
+use crate::folder_task::{FolderTask, edit, read, serve};
 use crate::task_id_of::task_id_of;
 use serde_json::json;
 use std::path::Path;
@@ -123,4 +123,18 @@ fn result_says_when_a_file_or_its_original_is_gone() {
     assert_eq!(result()["original_path"], json!(null));
     assert_eq!(result()["diff"], json!(null));
     assert_eq!(result()["change"], "edited");
+}
+
+#[test]
+fn a_task_that_ends_between_tool_calls_has_no_closing_message() {
+    let task = FolderTask::new(&[("a.txt", "one\n")]);
+    let server = serve(vec![read("a.txt")], |_| {});
+    let command = task.command(&server, &json!({"turns": 1}));
+    let outcome = task.case.execute(command);
+    assert_eq!(outcome.code(), Some(1), "{}", outcome.stdout);
+    let result = task
+        .case
+        .run(&["result", &task_id_of(&outcome.stderr)])
+        .json();
+    assert_eq!(result["assistant_message"], json!(null));
 }

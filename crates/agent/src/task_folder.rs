@@ -66,8 +66,7 @@ impl TaskFolder {
         state.create_dir_all(ORIGINALS_DIRECTORY)?;
         sync_folder(&state)?;
         let originals = state.open_dir_nofollow(ORIGINALS_DIRECTORY)?;
-        write_beside(&originals, &file.content, &file.permissions)?
-            .replace(digest(&file.content))?;
+        write_beside(&originals, &file.content, &file.access)?.replace(digest(&file.content))?;
         sync_folder(&originals)
     }
 }

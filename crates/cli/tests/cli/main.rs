@@ -66,6 +66,8 @@ mod empty_store;
 #[cfg(unix)]
 mod fifo_source;
 #[cfg(target_os = "linux")]
+mod folder_access;
+#[cfg(target_os = "linux")]
 mod folder_faults;
 #[cfg(unix)]
 mod folder_links;
@@ -93,6 +95,8 @@ mod resume_after_kill;
 mod resume_task;
 #[cfg(target_os = "linux")]
 mod second_interrupt;
+#[cfg(target_os = "linux")]
+mod set_access_rules;
 #[cfg(unix)]
 mod set_mode;
 #[cfg(target_os = "linux")]

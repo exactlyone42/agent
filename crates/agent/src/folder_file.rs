@@ -1,7 +1,8 @@
+use crate::file_access::FileAccess;
 use crate::prelude::*;
 use crate::tool_refusal::ToolRefusal;
 use cap_fs_ext::{DirExt, FollowSymlinks, MetadataExt, OpenOptionsFollowExt, OpenOptionsSyncExt};
-use cap_std::fs::{Dir, File as OpenFile, OpenOptions as FileOptions, Permissions};
+use cap_std::fs::{Dir, File as OpenFile, OpenOptions as FileOptions};
 use cap_tempfile::TempFile;
 use std::{ffi::OsStr, io::Write, path::Component};
 
@@ -15,14 +16,14 @@ pub(crate) struct FolderFile {
     pub(crate) parent: Dir,
     pub(crate) place: (u64, u64),
     pub(crate) content: String,
-    pub(crate) permissions: Permissions,
+    pub(crate) access: FileAccess,
 }
 
 impl FolderFile {
     pub(crate) fn open(folder: &Dir, path: &Path) -> Result<Self, ToolError> {
         let (parent, file) = open_file(folder, path).map_err(|_| ToolRefusal::FileUnavailable)?;
         let place = parent.dir_metadata().map_err(ToolError::failed)?;
-        let permissions = file.metadata().map_err(ToolError::failed)?.permissions();
+        let access = FileAccess::of(&file).map_err(ToolError::failed)?;
         let mut bytes = Vec::new();
         file.take(FILE_LIMIT + 1)
             .read_to_end(&mut bytes)
@@ -35,7 +36,7 @@ impl FolderFile {
             parent,
             place: (place.dev(), place.ino()),
             content,
-            permissions,
+            access,
         })
     }
 }
@@ -93,10 +94,10 @@ pub(crate) fn open_plain(
 pub(crate) fn write_beside<'d>(
     folder: &'d Dir,
     content: &str,
-    permissions: &Permissions,
+    access: &FileAccess,
 ) -> io::Result<TempFile<'d>> {
     let mut file = TempFile::new(folder)?;
-    file.as_file().set_permissions(permissions.clone())?;
+    access.give(file.as_file())?;
     file.write_all(content.as_bytes())?;
     file.as_file().sync_all()?;
     Ok(file)

@@ -39,7 +39,7 @@ slug 用小寫英文、數字與 `-`，例如 `feature/search-filter`、`bug/exp
 
 沿用既有 formatter、lint、型別與測試工具。新增功能或修復需有能抓到錯誤的驗證，保留既有 gate、覆蓋率、架構與安全約束；不能降低門檻、吞錯或繞過 hooks 取得綠燈。
 
-Rust 使用 rustfmt、clippy 與適用測試；Node／TypeScript 使用 package scripts；Python 先檢查語法，再跑專案既有測試。沒有程式的規劃 repo 不虛構 build/test；日後新增語言時同時更新 policy checks。既有工具鏈鎖定繼續有效，不因本機較新就更改。
+Rust 使用 rustfmt、clippy 與適用測試（本 repo 在 Linux 跑測試時，還需要 `setfacl` 與 `getfacl`，套件名稱是 `acl`；跑測試的帳號要屬於兩個以上的群組）；Node／TypeScript 使用 package scripts；Python 先檢查語法，再跑專案既有測試。沒有程式的規劃 repo 不虛構 build/test；日後新增語言時同時更新 policy checks。既有工具鏈鎖定繼續有效，不因本機較新就更改。
 
 只修改授權的範圍；不用規範整理順便改架構或產品功能。文件裡的命令、路徑與描述要符合實況。不得提交 `.env`、本機 DB profiles、憑證與 runtime 狀態；範例需使用 `.env.example` 等明確名稱。
 

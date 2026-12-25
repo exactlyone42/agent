@@ -3,6 +3,7 @@ compile_error!("agent-platform-agent supports only unix and windows");
 
 mod edit_file;
 mod edited_files;
+mod file_access;
 #[path = "task.rs"]
 mod file_task;
 mod folder_file;

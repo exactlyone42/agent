@@ -4,6 +4,7 @@ use crate::fake_server::FakeServer;
 use crate::folder_task::{Call, FolderTask, edit, read, replies, serve};
 use crate::held_task::WAIT;
 use crate::run_each::run_each;
+use crate::set_access_rules::set_access_rules;
 use crate::set_mode::set_mode;
 use crate::sync_pipes::SyncPipes;
 use crate::task_id_of::task_id_of;
@@ -133,8 +134,8 @@ fn an_edit_that_may_not_survive_a_power_failure_stops_the_task() {
 }
 
 #[test]
-fn an_edit_is_refused_when_its_folder_or_its_permissions_change_meanwhile() {
-    run_each(["folder", "permissions"], |changed| {
+fn an_edit_is_refused_when_its_folder_or_its_access_changes_meanwhile() {
+    run_each(["folder", "permissions", "rules"], |changed| {
         let task = FolderTask::new(&[("sub/a.txt", "one")]);
         let library = compile_fixture(task.case.root());
         let server = serve(
@@ -148,11 +149,13 @@ fn an_edit_is_refused_when_its_folder_or_its_permissions_change_meanwhile() {
         let mut running = task.case.spawn(command);
         assert!(sync.reached(&mut running), "the edit was not reached");
         let moved = task.case.root().join("moved");
-        if changed == "folder" {
-            std::fs::rename(&folder, &moved).unwrap();
-            task.write("sub/a.txt", "one");
-        } else {
-            set_mode(&folder.join("a.txt"), 0o444);
+        match changed {
+            "folder" => {
+                std::fs::rename(&folder, &moved).unwrap();
+                task.write("sub/a.txt", "one");
+            }
+            "rules" => set_access_rules(&folder.join("a.txt"), &["--modify", "user:1:r"]),
+            _ => set_mode(&folder.join("a.txt"), 0o444),
         }
         sync.release();
         let outcome = running.finish();

@@ -25,8 +25,7 @@ fn a_killed_upgrade_keeps_old_tasks_and_can_run_again() {
                 sync.release();
             }
             assert!(sync.reached(&mut running), "{stop_at} was not written");
-            running.signal(libc::SIGKILL);
-            assert_eq!(running.finish().signal(), Some(libc::SIGKILL));
+            running.kill();
             old.check_saved_task();
             old.case.execute(old.run_task());
             assert_eq!(old.version(), 4);

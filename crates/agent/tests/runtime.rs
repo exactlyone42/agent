@@ -209,8 +209,12 @@ fn runtime(model: Script, tool: Counter, max_turns: usize) -> AgentRuntime<Scrip
         .capability(ToolCalling::new())
 }
 
+fn task() -> Vec<Message> {
+    vec![Message::User("x".into())]
+}
+
 async fn run(mut runtime: AgentRuntime<Script, Verdict>) -> RunOutput {
-    runtime.run("x", &CancellationToken::new()).await
+    runtime.run(task(), &CancellationToken::new()).await
 }
 
 async fn run_to_end(runtime: AgentRuntime<Script, Verdict>) -> RunOutput {
@@ -318,7 +322,7 @@ async fn cancelled_run_never_asks_model_or_runs_tools() {
     let cancel = CancellationToken::new();
     cancel.cancel();
     let mut rt = runtime(model.clone(), tool, 8);
-    let result = rt.run("x", &cancel).await.result;
+    let result = rt.run(task(), &cancel).await.result;
     assert!(matches!(result, Err(RunError::Cancelled)));
     assert_eq!(model.asked.load(Ordering::SeqCst), 0);
     assert_eq!(runs.load(Ordering::SeqCst), 0);
@@ -344,7 +348,7 @@ async fn cancel_during_a_tool_blocks_the_remaining_calls() {
     };
     let model = Script::new(vec![Ok(two), Ok(Message::text("不該被問"))]);
     let mut rt = runtime(model.clone(), tool, 8);
-    let result = rt.run("x", &cancel).await.result;
+    let result = rt.run(task(), &cancel).await.result;
     assert!(matches!(result, Err(RunError::Cancelled)));
     assert_eq!(runs.load(Ordering::SeqCst), 1);
     assert_eq!(model.asked.load(Ordering::SeqCst), 1);
@@ -682,7 +686,7 @@ async fn a_duplicate_call_id_still_has_one_result_per_call_when_the_run_is_cance
         ("a", "count", json!({})),
         ("b", "count", json!({})),
     ])]);
-    let out = runtime(model, tool, 8).run("x", &cancel).await;
+    let out = runtime(model, tool, 8).run(task(), &cancel).await;
     assert_paired(&out, &["a", "a", "b"], StopReason::Cancelled);
     assert_eq!(out.messages[2], tool_message("a", "已計數", false));
     assert_eq!(out.messages[4], tool_message("b", NOT_RUN, true));
@@ -699,7 +703,7 @@ async fn a_cancel_between_two_calls_keeps_the_first_result_and_marks_the_second(
         ("v1", "count", json!({})),
         ("v2", "count", json!({})),
     ])]);
-    let out = runtime(model, tool, 8).run("x", &cancel).await;
+    let out = runtime(model, tool, 8).run(task(), &cancel).await;
     assert_paired(&out, &["v1", "v2"], StopReason::Cancelled);
     assert_eq!(out.messages[2], tool_message("v1", "已計數", false));
     assert_eq!(out.messages[3], tool_message("v2", NOT_RUN, true));
@@ -730,7 +734,7 @@ async fn a_cancel_while_a_tool_hangs_ends_the_run_at_once() {
     let model = Script::new(vec![calls_reply(&[("a", "stuck", json!({}))])]);
     let mut rt = runtime(model, tool, 8).tool(Stuck);
     let stopper = cancel.clone();
-    let (out, ()) = tokio::join!(rt.run("x", &cancel), async move {
+    let (out, ()) = tokio::join!(rt.run(task(), &cancel), async move {
         tokio::task::yield_now().await;
         stopper.cancel();
     });
@@ -769,7 +773,7 @@ async fn a_rule_that_stops_after_a_tool_keeps_the_real_result() {
     ])]);
     let out = runtime(model, tool, 8)
         .hook(StopAfter)
-        .run("x", &CancellationToken::new())
+        .run(task(), &CancellationToken::new())
         .await;
     assert_paired(&out, &["a", "b"], StopReason::StoppedByRule);
     assert_eq!(out.messages[2], tool_message("a", "已計數", false));
@@ -792,7 +796,7 @@ async fn a_rule_that_stops_because_of_a_cancel_is_reported_as_a_cancel() {
     let model = Script::new(vec![call_reply("a")]);
     let out = runtime(model, tool, 8)
         .hook(CancelThenStop(cancel.clone()))
-        .run("x", &cancel)
+        .run(task(), &cancel)
         .await;
     assert_paired(&out, &["a"], StopReason::Cancelled);
 }
@@ -841,7 +845,7 @@ async fn a_call_id_used_again_is_not_mistaken_for_the_call_that_ran_before() {
     let model = Script::new(vec![call_reply("a"), call_reply("a")]);
     let out = runtime(model, tool, 8)
         .hook(StopOnTurn(1))
-        .run("x", &CancellationToken::new())
+        .run(task(), &CancellationToken::new())
         .await;
     assert_paired(&out, &["a", "a"], StopReason::StoppedByRule);
     assert_eq!(out.messages[2], tool_message("a", "已計數", false));

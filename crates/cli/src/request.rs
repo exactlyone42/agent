@@ -1,6 +1,6 @@
 use crate::prelude::*;
 use crate::{settings::SCHEME_HTTP, settings::SCHEME_HTTPS, settings::TASK_FILE_LIMIT};
-use agent_platform_agent::{input::open_checked, task::FileTask};
+use agent_platform_agent::{input::open_checked, store::TaskSpec, task::FileTask};
 use serde::Deserialize;
 use std::io::Read;
 
@@ -26,6 +26,19 @@ impl Request {
         let request: Self = serde_json::from_slice(&bytes).map_err(|_| Message::TaskFileInvalid)?;
         request.check_endpoint()?;
         Ok(request)
+    }
+
+    pub fn spec(&self, workspace: &Path, task_file: &Path) -> TaskSpec {
+        let mut task = self.task.clone();
+        task.input = workspace.join(task.input);
+        task.output = workspace.join(task.output);
+        TaskSpec {
+            task_file: workspace.join(task_file),
+            workspace: workspace.into(),
+            endpoint: self.endpoint.to_string(),
+            model: self.model.clone(),
+            task,
+        }
     }
 
     fn check_endpoint(&self) -> Result<(), Message> {

@@ -1,3 +1,4 @@
+use agent_harness::{Outcome, ToolCall, ToolResult};
 use agent_platform_agent::{
     store::{Claim, StoreError, TaskSpec, TaskStore},
     task::{FILE_LIMIT, FileTask, TaskError},
@@ -8,6 +9,7 @@ use std::path::PathBuf;
 fn spec(tools: &[&str]) -> TaskSpec {
     let workspace = std::env::temp_dir();
     TaskSpec {
+        task_file: workspace.join("task.json"),
         task: FileTask {
             prompt: "work".into(),
             input: workspace.join("input"),
@@ -88,8 +90,19 @@ fn approval_is_bound_to_revision_call_arguments_and_one_use()
     assert_eq!(store.claim(&prepared)?, Claim::Granted);
     assert_eq!(store.claim(&prepared)?, Claim::Denied);
     assert_eq!(records(&path)?[0].2, 0);
-    store.receipt(&id, 0, "call-1", true)?;
-    assert!(store.receipt(&id, 0, "call-1", true).is_err());
+    let call = ToolCall {
+        id: "call-1".into(),
+        name: "write_output".into(),
+        args: serde_json::Value::Null,
+    };
+    let outcome = Outcome {
+        turn: 0,
+        call: &call,
+        result: ToolResult::Succeeded,
+        content: "written",
+    };
+    store.receipt(&id, &outcome)?;
+    assert!(store.receipt(&id, &outcome).is_err());
     assert!(
         store
             .prepare_intent(&id, 0, "call-1", "write_output", r#"{"content":"changed"}"#)

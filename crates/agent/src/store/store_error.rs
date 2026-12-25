@@ -16,6 +16,12 @@ pub enum StoreError {
     Busy,
     #[error("the task lock file could not be created or checked")]
     Lock(#[source] io::Error),
+    #[error("the task has already ended")]
+    Finished,
+    #[error("a write was started but its result is unknown")]
+    OutcomeUnknown,
+    #[error("the task has no readable conversation to continue from")]
+    NotResumable,
     #[error("the event cursor must not be negative")]
     InvalidCursor,
     #[error("the task specification is outside the limits")]

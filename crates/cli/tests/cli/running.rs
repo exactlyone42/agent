@@ -111,6 +111,12 @@ impl Running {
         }
     }
 
+    #[cfg(unix)]
+    pub fn kill(self) {
+        self.signal(libc::SIGKILL);
+        assert_eq!(self.finish().signal(), Some(libc::SIGKILL));
+    }
+
     pub fn finish(mut self) -> Outcome {
         let until = self.deadline;
         assert!(

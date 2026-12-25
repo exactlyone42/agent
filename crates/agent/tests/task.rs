@@ -1,6 +1,6 @@
 use agent_harness::{Message, Model, ModelError, ToolSpec};
 use agent_platform_agent::task::{
-    CancellationToken, FileTask, TASK_TIMEOUT, TaskError, run_file_task,
+    CancellationToken, FileTask, Progress, TASK_TIMEOUT, TaskError, TaskReport, run_file_task,
 };
 use std::{
     path::PathBuf,
@@ -45,6 +45,19 @@ impl Model for SilentModel {
     }
 }
 
+async fn run(model: MockModel, task: FileTask) -> Result<TaskReport, TaskError> {
+    let progress = Progress::new(&task);
+    run_file_task(
+        model,
+        task,
+        progress,
+        CancellationToken::new(),
+        (),
+        TASK_TIMEOUT,
+    )
+    .await
+}
+
 fn task(prompt: String, expected: Option<String>) -> FileTask {
     FileTask {
         prompt,
@@ -73,7 +86,16 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
     cancellation.cancel();
     let mut request = task("work".into(), None);
     request.allowed_tools.push("read_input".into());
-    let result = run_file_task(model.clone(), request, cancellation, (), TASK_TIMEOUT).await;
+    let progress = Progress::new(&request);
+    let result = run_file_task(
+        model.clone(),
+        request,
+        progress,
+        cancellation,
+        (),
+        TASK_TIMEOUT,
+    )
+    .await;
     assert!(matches!(
         result,
         Err(TaskError::Cancelled {
@@ -85,9 +107,12 @@ async fn cancelled_task_never_opens_input_or_requests_model() {
 
 #[tokio::test]
 async fn a_task_whose_model_never_answers_ends_as_a_timeout() {
+    let request = task("work".into(), None);
+    let progress = Progress::new(&request);
     let result = run_file_task(
         SilentModel,
-        task("work".into(), None),
+        request,
+        progress,
         CancellationToken::new(),
         (),
         Duration::from_millis(20),
@@ -109,14 +134,7 @@ async fn prompt_and_expected_limits_are_checked_before_model_requests() {
         ("work".into(), Some("x".repeat(1_048_577)), false),
     ] {
         let model = MockModel::text("done");
-        let result = run_file_task(
-            model.clone(),
-            task(prompt, expected),
-            CancellationToken::new(),
-            (),
-            TASK_TIMEOUT,
-        )
-        .await;
+        let result = run(model.clone(), task(prompt, expected)).await;
         if valid {
             assert!(
                 matches!(result, Err(TaskError::MissingArtifact)),
@@ -153,14 +171,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
         let mut request = task("work".into(), None);
         request.input = path.clone();
         request.allowed_tools.push("read_input".into());
-        let result = run_file_task(
-            model.clone(),
-            request,
-            CancellationToken::new(),
-            (),
-            TASK_TIMEOUT,
-        )
-        .await;
+        let result = run(model.clone(), request).await;
         if size <= 1_048_576 {
             assert!(
                 matches!(result, Err(TaskError::MissingArtifact)),
@@ -177,14 +188,7 @@ async fn input_type_and_size_are_checked_before_model_requests()
         let mut request = task("work".into(), None);
         request.input = input;
         request.allowed_tools.push("read_input".into());
-        let result = run_file_task(
-            model.clone(),
-            request,
-            CancellationToken::new(),
-            (),
-            TASK_TIMEOUT,
-        )
-        .await;
+        let result = run(model.clone(), request).await;
         if exists {
             assert!(matches!(result, Err(TaskError::InvalidInput)), "{result:?}");
         } else {

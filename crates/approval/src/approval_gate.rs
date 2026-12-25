@@ -1,8 +1,6 @@
 use crate::prelude::*;
 use crate::{ApprovalStore, Messages, Policy, approval_defaults::POLL};
-use agent_harness::{
-    CancellationToken, Dispatch, DispatchAction, Hook, Outcome, OutcomeAction, ToolResult,
-};
+use agent_harness::{CancellationToken, Dispatch, DispatchAction, Hook, Outcome, OutcomeAction};
 use std::{
     ops::ControlFlow,
     sync::{
@@ -93,12 +91,7 @@ impl<S: ApprovalStore> ApprovalGate<S> {
     }
 
     fn save(&self, event: &Outcome<'_>, deadline: Instant) -> ControlFlow<OutcomeAction> {
-        let saved = self.store.receipt(
-            event.turn,
-            event.call,
-            event.result == ToolResult::Succeeded,
-        );
-        match saved {
+        match self.store.receipt(event) {
             Ok(()) => ControlFlow::Break(OutcomeAction::Proceed),
             Err(Fault::Busy) if Instant::now() < deadline => self.keep_saving(),
             Err(_) => ControlFlow::Break(OutcomeAction::Stop(self.messages.receipt_failed.clone())),

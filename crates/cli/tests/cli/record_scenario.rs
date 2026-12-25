@@ -124,7 +124,7 @@ impl RecordScenario {
                 assert!(self.running().wait_for(Duration::from_secs(5)));
             }
             "receipt_busy_cancel" => {
-                sleep(Duration::from_millis(750));
+                sleep(Duration::from_millis(950));
             }
             _ => {
                 sleep(Duration::from_millis(900));

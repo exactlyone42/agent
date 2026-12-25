@@ -49,7 +49,7 @@ impl ApprovalStore for Fake {
             .unwrap_or(Err(Fault::Busy))
     }
 
-    fn receipt(&self, _: usize, _: &ToolCall, _: bool) -> Result<(), Fault> {
+    fn receipt(&self, _: &Outcome<'_>) -> Result<(), Fault> {
         self.receipted.fetch_add(1, Ordering::SeqCst);
         self.receipts.lock().unwrap().pop_front().unwrap_or(Ok(()))
     }
@@ -88,6 +88,7 @@ async fn outcome(gate: &ApprovalGate<Fake>) -> OutcomeAction {
         turn: 0,
         call: &call(),
         result: ToolResult::Succeeded,
+        content: "read",
     })
     .await
 }

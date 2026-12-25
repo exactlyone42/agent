@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn en_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq] [{OPTION_FOLLOW}]\n       {APP_NAME} {COMMAND_LIST} [last-task-id-of-the-previous-page]\n       {APP_NAME} {COMMAND_RESULT} <task-id>\n       {APP_NAME} {COMMAND_CANCEL} <task-id>\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page, or add {OPTION_FOLLOW} to keep printing until the task ends.\n{COMMAND_LIST} returns at most {TASK_PAGE_SIZE} tasks per call, the latest update first.\n{COMMAND_RESULT} prints the content of the file that the task wrote.\n{COMMAND_CANCEL} stops a task from another terminal; a write that has already started is finished first.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
+            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq] [{OPTION_FOLLOW}]\n       {APP_NAME} {COMMAND_LIST} [last-task-id-of-the-previous-page]\n       {APP_NAME} {COMMAND_RESULT} <task-id>\n       {APP_NAME} {COMMAND_CANCEL} <task-id>\n       {APP_NAME} {COMMAND_RESUME} <task-id>\n       {APP_NAME} {COMMAND_INSTRUCT} <task-id> <text>\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page, or add {OPTION_FOLLOW} to keep printing until the task ends.\n{COMMAND_LIST} returns at most {TASK_PAGE_SIZE} tasks per call, the latest update first.\n{COMMAND_RESULT} prints the content of the file that the task wrote.\n{COMMAND_CANCEL} stops a task from another terminal; a write that has already started is finished first.\n{COMMAND_RESUME} continues a task whose process ended before the task did; finished steps are not done again.\n{COMMAND_INSTRUCT} adds text to a task that has not ended; the model reads it at its next request.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} must not be empty"),
         Message::NoUserDataDir => {
@@ -42,9 +42,10 @@ pub fn en_text(message: &Message) -> String {
         }
         Message::WorkingDirUnavailable => "Could not determine the working directory".into(),
         Message::TaskRecordPoisoned => "The task record state is invalid".into(),
-        Message::OutcomeUnknown => {
-            "The tool result is unconfirmed; check the records and the artifact before continuing".into()
-        }
+        Message::TaskFilesChanged(path) => format!(
+            "The task was not continued because this path does not match the task record: {}. Put it back (move away a file left by a failed write) and resume again, or start a new task",
+            path.display()
+        ),
         Message::Store(error) => en_store_text(error).into(),
         Message::Task(error) => en_task_text(error).into(),
         Message::FinishUnconfirmed(error) => format!(

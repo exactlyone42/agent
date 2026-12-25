@@ -121,7 +121,9 @@ fn build(fx: &Fixture, model: Script, max_turns: usize) -> AgentRuntime<Script> 
 }
 
 async fn run(mut runtime: AgentRuntime<Script>) -> RunOutput {
-    runtime.run("x", &CancellationToken::new()).await
+    runtime
+        .run(vec![Message::User("x".into())], &CancellationToken::new())
+        .await
 }
 
 async fn run_to_end(runtime: AgentRuntime<Script>) -> RunOutput {

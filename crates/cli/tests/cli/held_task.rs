@@ -1,3 +1,4 @@
+use crate::assert_contract::assert_contract;
 use crate::await_flag::await_flag;
 use crate::case::Case;
 use crate::completion::completion;
@@ -13,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 pub const WAIT: Duration = Duration::from_secs(10);
+pub const INSTRUCTION: &str = "add a title";
 
 pub struct HeldTask {
     pub case: Case,
@@ -53,5 +55,28 @@ impl HeldTask {
         let started: Value = serde_json::from_str(&line).expect("started json");
         let task_id = started["task_id"].as_str().expect("task id").to_string();
         (running, task_id)
+    }
+
+    pub fn interrupted() -> (Self, String) {
+        let held = Self::new();
+        let (running, task_id) = held.start();
+        assert!(await_flag(&held.waiting, WAIT), "the model was not asked");
+        running.kill();
+        (held, task_id)
+    }
+
+    pub fn instruct(&self, task_id: &str) {
+        let outcome = self.case.run(&["instruct", task_id, INSTRUCTION]);
+        assert_eq!(outcome.code(), Some(0), "{}", outcome.stderr);
+        assert_eq!(outcome.stderr, "");
+        assert_contract("instruct", outcome.json());
+    }
+
+    pub fn instructed_requests(&self) -> usize {
+        let instruction = json!({"role": "user", "content": INSTRUCTION});
+        let last = |request: &Value| request["messages"].as_array()?.last().cloned();
+        let requests = self.server.requests();
+        let asked = requests.iter().filter_map(last);
+        asked.filter(|message| *message == instruction).count()
     }
 }

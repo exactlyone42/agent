@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-pub const EVENT_TYPES: [&str; 16] = [
+pub const EVENT_TYPES: [&str; 19] = [
     EventKind::Started.as_str(),
     "approval_requested",
     EventKind::ApprovalGranted.as_str(),
@@ -17,6 +17,9 @@ pub const EVENT_TYPES: [&str; 16] = [
     TaskState::Failed.as_str(),
     TaskState::Cancelled.as_str(),
     TaskState::OutcomeUnknown.as_str(),
+    EventKind::Resumed.as_str(),
+    EventKind::InstructionAdded.as_str(),
+    EventKind::InstructionMissed.as_str(),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,6 +34,9 @@ pub(crate) enum EventKind {
     ToolFailed,
     ToolRejected,
     ToolOutcomeUnknown,
+    Resumed,
+    InstructionAdded,
+    InstructionMissed,
 }
 
 impl EventKind {
@@ -46,6 +52,9 @@ impl EventKind {
             Self::ToolFailed => "tool_failed",
             Self::ToolRejected => "tool_rejected",
             Self::ToolOutcomeUnknown => "tool_outcome_unknown",
+            Self::Resumed => "resumed",
+            Self::InstructionAdded => "instruction_added",
+            Self::InstructionMissed => "instruction_missed",
         }
     }
 }

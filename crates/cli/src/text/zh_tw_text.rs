@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn zh_tw_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號] [{OPTION_FOLLOW}]\n      {APP_NAME} {COMMAND_LIST} [上一頁最後的任務編號]\n      {APP_NAME} {COMMAND_RESULT} <任務編號>\n      {APP_NAME} {COMMAND_CANCEL} <任務編號>\n      {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號；加上 {OPTION_FOLLOW} 會持續輸出到任務結束。\n{COMMAND_LIST} 每次最多 {TASK_PAGE_SIZE} 個任務，最近更新的在前。\n{COMMAND_RESULT} 會印出任務寫入的檔案內容。\n{COMMAND_CANCEL} 可從另一個終端停止任務；已開始的寫入會先做完。\n目前為開發入口，只連本機模型服務；不需人工批准，只有列在 allowed_tools 的工具會執行。尚非企業正式發布。"
+            "用法：{APP_NAME} {COMMAND_RUN} <任務.json>\n      {APP_NAME} {COMMAND_STATUS} <任務編號>\n      {APP_NAME} {COMMAND_EVENTS} <任務編號> [已讀序號] [{OPTION_FOLLOW}]\n      {APP_NAME} {COMMAND_LIST} [上一頁最後的任務編號]\n      {APP_NAME} {COMMAND_RESULT} <任務編號>\n      {APP_NAME} {COMMAND_CANCEL} <任務編號>\n      {APP_NAME} {COMMAND_RESUME} <任務編號>\n      {APP_NAME} {COMMAND_INSTRUCT} <任務編號> <文字>\n      {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} 每次最多 {EVENT_PAGE_SIZE} 筆，下一頁使用最後一筆的 seq 作已讀序號；加上 {OPTION_FOLLOW} 會持續輸出到任務結束。\n{COMMAND_LIST} 每次最多 {TASK_PAGE_SIZE} 個任務，最近更新的在前。\n{COMMAND_RESULT} 會印出任務寫入的檔案內容。\n{COMMAND_CANCEL} 可從另一個終端停止任務；已開始的寫入會先做完。\n{COMMAND_RESUME} 會接著做程序中途結束的任務，做完的步驟不會重做。\n{COMMAND_INSTRUCT} 可對還沒結束的任務補一段文字，模型在下一次請求時讀到。\n目前為開發入口，只連本機模型服務；不需人工批准，只有列在 allowed_tools 的工具會執行。尚非企業正式發布。"
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} 不可為空"),
         Message::NoUserDataDir => format!("找不到使用者資料目錄，請設定 {STATE_DIR_ENV}"),
@@ -34,7 +34,10 @@ pub fn zh_tw_text(message: &Message) -> String {
         Message::InterruptHandlerFailed => "無法接收停止要求，任務未啟動".into(),
         Message::WorkingDirUnavailable => "無法取得工作目錄".into(),
         Message::TaskRecordPoisoned => "任務紀錄狀態異常".into(),
-        Message::OutcomeUnknown => "工具結果未確認，請核對紀錄與成果後再接續".into(),
+        Message::TaskFilesChanged(path) => format!(
+            "沒有接續任務，因為這個路徑和任務紀錄不符：{}；請還原（寫入失敗留下的檔案請移走）後再接續一次，或開新任務",
+            path.display()
+        ),
         Message::Store(error) => zh_tw_store_text(error).into(),
         Message::Task(error) => zh_tw_task_text(error).into(),
         Message::FinishUnconfirmed(error) => {

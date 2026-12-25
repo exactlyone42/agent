@@ -29,8 +29,7 @@ fn a_run_killed_around_a_write_shows_as_interrupted() {
             let mut follower = run.case.spawn(follow);
             assert!(follower.stdout_line(Duration::from_secs(5)).is_some());
             assert!(!follower.wait_for(Duration::from_millis(500)));
-            running.signal(libc::SIGKILL);
-            assert_eq!(running.finish().signal(), Some(libc::SIGKILL));
+            running.kill();
             let followed = follower.finish();
             assert_eq!(followed.code(), Some(0), "{}", followed.stderr);
             assert!(followed.stderr.contains("任務已中斷"));

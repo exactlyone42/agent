@@ -1,4 +1,6 @@
+use crate::file_check::input::open_checked;
 use crate::prelude::*;
+use std::fs::symlink_metadata;
 
 #[derive(Debug, thiserror::Error)]
 pub enum VerificationError {
@@ -22,4 +24,13 @@ pub fn verify_file(file: &mut File, expected: &[u8]) -> Result<(), VerificationE
         return Err(VerificationError::ContentMismatch);
     }
     Ok(())
+}
+
+pub(crate) fn open_unchanged(path: &Path, content: &str) -> Option<File> {
+    if !symlink_metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut file = open_checked(path, FILE_LIMIT).ok()?;
+    verify_file(&mut file, content.as_bytes()).ok()?;
+    Some(file)
 }

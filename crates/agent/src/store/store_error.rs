@@ -16,6 +16,8 @@ pub enum StoreError {
     Busy,
     #[error("the task lock file could not be created or checked")]
     Lock(#[source] io::Error),
+    #[error("the limit of tasks running at the same time is reached")]
+    TooManyTasks,
     #[error("the task has already ended")]
     Finished,
     #[error("a write was started but its result is unknown")]

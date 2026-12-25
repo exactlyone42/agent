@@ -1,7 +1,7 @@
 use crate::prelude::*;
 use crate::{
     execute_task::{Execution, cancel_on_interrupt, connect, execute_task},
-    open_store::open_task_folder,
+    open_store::{check_output, open_task_folder},
     request::Request,
 };
 use agent_platform_agent::store::TaskSpec;
@@ -11,6 +11,7 @@ pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, M
     let interrupted = store.take_over(task_id)?;
     let spec = interrupted.spec.clone();
     let request = unchanged_request(&spec)?;
+    check_output(&spec)?;
     let folder = open_task_folder(&spec)?;
     let generation = interrupted.generation;
     let progress = interrupted
@@ -34,7 +35,10 @@ pub async fn resume_command(locale: Locale, task_id: &str) -> Result<ExitCode, M
 
 fn unchanged_request(spec: &TaskSpec) -> Result<Request, Message> {
     let changed = || Message::TaskFilesChanged(spec.task_file.clone());
-    let request = Request::load(&spec.task_file).map_err(|_| changed())?;
+    let request = Request::load(&spec.task_file).map_err(|error| match error {
+        Message::EndpointRejected | Message::SettingsInvalid(_) => error,
+        _ => changed(),
+    })?;
     if request.spec(&spec.workspace, &spec.task_file) != *spec {
         return Err(changed());
     }

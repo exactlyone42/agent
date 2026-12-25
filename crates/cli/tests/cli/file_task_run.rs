@@ -1,3 +1,4 @@
+use crate::assert_secret_absent::{SECRET, assert_secret_absent};
 use crate::case::Case;
 use crate::compile_fixture::compile_fixture;
 use crate::fake_server::FakeServer;
@@ -12,8 +13,6 @@ use agent_platform_agent::{
 };
 use serde_json::{Value, json};
 use std::path::PathBuf;
-
-const CANARY: &str = "test-secret-canary";
 
 pub struct FileTaskRun {
     name: &'static str,
@@ -92,7 +91,7 @@ impl FileTaskRun {
             }
         }));
         let mut command = self.case.cli(&["run", task.to_str().unwrap()]);
-        command.env("AGENT_API_KEY", CANARY);
+        command.env("AGENT_API_KEY", SECRET);
         if self.name == "write_failed" {
             command
                 .env("LD_PRELOAD", compile_fixture(self.case.root()))
@@ -125,22 +124,7 @@ impl FileTaskRun {
     }
 
     fn check_secret_absent(&self, outcome: &Outcome) {
-        let state = self.case.state();
-        let locks = state.join("locks");
-        let entries = std::fs::read_dir(&state).unwrap();
-        for entry in entries.chain(std::fs::read_dir(&locks).unwrap()) {
-            let path = entry.unwrap().path();
-            if path == locks {
-                continue;
-            }
-            let bytes = std::fs::read(path).unwrap();
-            assert!(
-                !bytes
-                    .windows(CANARY.len())
-                    .any(|part| part == CANARY.as_bytes())
-            );
-        }
-        assert!(!format!("{}{}", outcome.stdout, outcome.stderr).contains(CANARY));
+        assert_secret_absent(&self.case, outcome);
         if self.name == "receipt_failed" {
             open_database(&self.case.database())
                 .execute_batch("DROP TRIGGER reject_receipt")

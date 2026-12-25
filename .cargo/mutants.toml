@@ -4,6 +4,7 @@ exclude_re = [
   "crates/agent/src/store/open_connection\\.rs:5:(24|58): replace \\| with \\^",
   "crates/agent/src/store/task_store\\.rs:85:30: replace < with <=",
   "crates/agent/src/store/task_store\\.rs:(106|107):13: ",
+  "crates/agent/src/folder_file/unix\\.rs:.*: replace \\| with \\^ in keep_links_closed",
   "crates/xtask/src/drift/run_tool\\.rs:30:[0-9]+: replace > with >=",
   "crates/agent/src/approval/gate\\.rs:146:56: ",
   "crates/approval/src/approval_gate\\.rs:(88|96):48: replace < with <=",

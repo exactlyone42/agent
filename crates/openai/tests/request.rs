@@ -10,6 +10,7 @@ use tokio::{
 use url::Url;
 
 const REPLY: &str = r#"{"choices":[{"message":{"content":"ok"}}]}"#;
+const ERROR_LIMIT: usize = 16 * 1024;
 
 async fn serve() -> (Url, JoinHandle<String>) {
     serve_reply(REPLY).await
@@ -238,11 +239,15 @@ async fn each_kind_of_refusal_is_told_apart() {
             quota("quota_exceeded"),
             ModelFailure::Refused,
         ),
-        ("401 Unauthorized", "{}".to_owned(), ModelFailure::Refused),
+        (
+            "401 Unauthorized",
+            "{}".to_owned(),
+            ModelFailure::KeyRejected,
+        ),
         (
             "408 Request Timeout",
-            "{}".to_owned(),
-            ModelFailure::Refused,
+            quota("scheduler_queue_expired"),
+            ModelFailure::Unavailable,
         ),
         (
             "307 Temporary Redirect",
@@ -256,6 +261,27 @@ async fn each_kind_of_refusal_is_told_apart() {
         assert!(error.message.contains(status), "{}", error.message);
         assert_eq!(error.retry_after, None);
     }
+}
+
+#[tokio::test]
+async fn a_refusal_is_read_only_up_to_a_limit() {
+    let body = json!({"error": {"code": "model_forbidden"}}).to_string();
+    for (length, shown) in [(ERROR_LIMIT, true), (ERROR_LIMIT + 1, false)] {
+        let padded = format!("{body:length$}");
+        let error = failure_of("403 Forbidden", "", &padded).await;
+        assert_eq!(error.failure, ModelFailure::Refused);
+        assert_eq!(error.message.contains("model_forbidden"), shown, "{length}");
+    }
+}
+
+#[tokio::test]
+async fn the_code_in_a_refusal_that_was_cut_short_is_not_used() {
+    let body = json!({"error": {"code": "quota_exceeded"}}).to_string();
+    let status = "429 Too Many Requests";
+    let (url, handle) = serve_response(status, "", body.len() + 1, &body).await;
+    let error = ask(&url, &[Message::User("hi".into())]).await.unwrap_err();
+    handle.await.unwrap();
+    assert_eq!(error.failure, ModelFailure::Unavailable);
 }
 
 #[tokio::test]

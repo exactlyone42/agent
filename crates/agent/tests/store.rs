@@ -44,6 +44,7 @@ fn results_and_ordered_events_survive_reopen() -> Result<(), Box<dyn std::error:
         (Err(TaskError::Timeout), "outcome_unknown"),
         (Err(TaskError::State), "outcome_unknown"),
         (Err(TaskError::OutOfQuota), "outcome_unknown"),
+        (Err(TaskError::KeyRejected), "outcome_unknown"),
     ] {
         let mut store = TaskStore::open(&path)?;
         let task_id = store.start()?.0;
@@ -141,6 +142,7 @@ fn every_model_call_keeps_its_result_and_only_the_usage_it_was_given()
         (Err(ModelFailure::Unreachable), "unreachable"),
         (Err(ModelFailure::Unavailable), "unavailable"),
         (Err(ModelFailure::OutOfQuota), "out_of_quota"),
+        (Err(ModelFailure::KeyRejected), "key_rejected"),
         (Err(ModelFailure::Refused), "refused"),
         (Err(ModelFailure::BadReply), "bad_reply"),
         (Err(ModelFailure::TimedOut), "timed_out"),
@@ -161,7 +163,12 @@ fn every_model_call_keeps_its_result_and_only_the_usage_it_was_given()
         .filter_map(|e| e.model_call.as_ref())
         .collect();
     assert!(calls.iter().all(|call| call.duration_ms == 1500));
-    assert!(calls.iter().map(|call| call.attempt).eq(1..=8));
+    assert!(
+        calls
+            .iter()
+            .map(|call| call.attempt)
+            .eq(1..=results.len() as i64)
+    );
     let names: Vec<_> = calls.iter().map(|call| call.outcome.as_str()).collect();
     assert_eq!(names, results.map(|(_, name)| name));
     let usage = |index: usize| (calls[index].input_tokens, calls[index].output_tokens);
@@ -197,8 +204,8 @@ fn competing_writer_times_out_without_partial_record() -> Result<(), Box<dyn std
     connection.execute_batch("BEGIN IMMEDIATE")?;
     let start = Instant::now();
     assert!(matches!(store.start(), Err(StoreError::Database(_))));
-    assert!(start.elapsed().as_millis() >= 400);
-    assert!(start.elapsed().as_secs_f64() < 3.0);
+    assert!(start.elapsed().as_secs_f64() >= 4.0);
+    assert!(start.elapsed().as_secs_f64() < 8.0);
     connection.execute_batch("ROLLBACK")?;
     let count: i64 = connection.query_row("SELECT count(*) FROM tasks", [], |r| r.get(0))?;
     assert_eq!(count, 0);

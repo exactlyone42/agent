@@ -5,6 +5,12 @@ use cap_std::fs::{Dir, File as OpenFile, OpenOptions as FileOptions, Permissions
 use cap_tempfile::TempFile;
 use std::{ffi::OsStr, io::Write, path::Component};
 
+#[cfg_attr(unix, path = "folder_file/unix.rs")]
+#[cfg_attr(windows, path = "folder_file/windows.rs")]
+mod sys;
+
+pub(crate) use sys::sync_folder;
+
 pub(crate) struct FolderFile {
     pub(crate) parent: Dir,
     pub(crate) place: (u64, u64),
@@ -37,29 +43,12 @@ impl FolderFile {
 pub(crate) fn open_folder(path: &Path) -> io::Result<Dir> {
     let mut options = OpenOptions::new();
     options.read(true);
-    keep_links_closed(&mut options);
+    sys::keep_links_closed(&mut options);
     let folder = options.open(path)?;
     if !folder.metadata()?.is_dir() {
         return Err(io::ErrorKind::NotADirectory.into());
     }
     Ok(Dir::from_std_file(folder))
-}
-
-#[cfg(unix)]
-fn keep_links_closed(options: &mut OpenOptions) {
-    use std::os::unix::fs::OpenOptionsExt;
-
-    options.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW);
-}
-
-#[cfg(windows)]
-fn keep_links_closed(options: &mut OpenOptions) {
-    use std::os::windows::fs::OpenOptionsExt;
-    use windows_sys::Win32::Storage::FileSystem::{
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-    };
-
-    options.custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
 }
 
 pub(crate) fn relative_path(path: &str) -> Option<PathBuf> {
@@ -111,14 +100,4 @@ pub(crate) fn write_beside<'d>(
     file.write_all(content.as_bytes())?;
     file.as_file().sync_all()?;
     Ok(file)
-}
-
-#[cfg(unix)]
-pub(crate) fn sync_folder(folder: &Dir) -> io::Result<()> {
-    folder.open(".")?.sync_all()
-}
-
-#[cfg(windows)]
-pub(crate) fn sync_folder(_: &Dir) -> io::Result<()> {
-    Ok(())
 }

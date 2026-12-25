@@ -15,7 +15,7 @@ impl TaskLocks {
         }
     }
 
-    pub(crate) fn hold(&mut self, task_id: &str) -> Result<(), StoreError> {
+    pub(crate) fn hold(&mut self, name: &str) -> Result<(), StoreError> {
         create_dir_all(&self.directory).map_err(StoreError::Lock)?;
         let metadata = symlink_metadata(&self.directory).map_err(StoreError::Lock)?;
         if !metadata.is_dir() {
@@ -25,7 +25,7 @@ impl TaskLocks {
             .write(true)
             .create(true)
             .truncate(false)
-            .open(self.path(task_id))
+            .open(self.path(name))
             .map_err(StoreError::Lock)?;
         match file.try_lock() {
             Ok(()) => self.held.push(file),
@@ -48,8 +48,8 @@ impl TaskLocks {
         }
     }
 
-    fn path(&self, task_id: &str) -> PathBuf {
-        self.directory.join(format!("{task_id}.lock"))
+    fn path(&self, name: &str) -> PathBuf {
+        self.directory.join(format!("{name}.lock"))
     }
 }
 

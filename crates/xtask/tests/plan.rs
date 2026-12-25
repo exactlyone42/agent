@@ -49,11 +49,8 @@ fn mutation_command_excludes_input_lines_only_off_windows() {
         );
         assert!(command.contains(&"--cargo-arg=--locked".to_string()));
     }
-    assert!(
-        unix.contains(&r"crates/agent/src/file_check/(input|single_link)/windows\.rs:".to_string())
-    );
-    assert!(
-        !windows
-            .contains(&r"crates/agent/src/file_check/(input|single_link)/windows\.rs:".to_string())
-    );
+    let windows_files =
+        r"crates/agent/src/(file_check/(input|single_link)|folder_file)/windows\.rs:".to_string();
+    assert!(unix.contains(&windows_files));
+    assert!(!windows.contains(&windows_files));
 }

@@ -1,4 +1,6 @@
-use agent_harness::{Hook, Message, Outcome, OutcomeAction, ToolCall, ToolResult};
+use agent_harness::{
+    Hook, Message, ModelCall, ModelFailure, Outcome, OutcomeAction, ToolCall, ToolResult,
+};
 use agent_platform_agent::{
     TaskJournal,
     store::{Claim, INTERRUPTED, StoreError, TaskSpec, TaskStore},
@@ -9,6 +11,7 @@ use std::{
     fs,
     path::PathBuf,
     sync::{Arc, Mutex},
+    thread::{sleep, spawn},
     time::{Duration, Instant},
 };
 use tempfile::TempDir;
@@ -67,6 +70,21 @@ impl Case {
     fn interrupt(&self, store: TaskStore) -> Result<TaskStore, StoreError> {
         drop(store);
         TaskStore::write(&self.database())
+    }
+
+    fn while_locked<T>(
+        &self,
+        save: impl FnOnce() -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        let other = Connection::open(self.database())?;
+        other.execute_batch("BEGIN IMMEDIATE")?;
+        let writer = spawn(move || {
+            sleep(Duration::from_secs(1));
+            drop(other);
+        });
+        let saved = save();
+        writer.join().expect("other writer");
+        saved
     }
 }
 
@@ -136,6 +154,29 @@ fn the_conversation_is_read_back_in_order() -> TestResult {
         Err(StoreError::Conflict)
     ));
     assert_eq!(store.messages(&id)?, saved);
+    Ok(())
+}
+
+#[test]
+fn progress_waits_for_another_writer_and_a_tool_record_reports_it_soon() -> TestResult {
+    let case = Case::new()?;
+    let (mut store, id) = case.start(BOTH)?;
+    let prepared = store.prepare_intent(&id, 0, "read_input", "read_input", "{}")?;
+    let busy = case.while_locked(|| store.claim(&prepared));
+    assert!(matches!(busy, Err(StoreError::Database(_))));
+    let call = ModelCall {
+        turn: 0,
+        attempt: 1,
+        duration: Duration::ZERO,
+        result: Err(ModelFailure::Refused),
+    };
+    case.while_locked(|| store.save_message(&id, &Message::User("work".into())))?;
+    case.while_locked(|| store.save_model_call(&id, call))?;
+    store.queue_instruction(&id, "more")?;
+    let added = case.while_locked(|| store.take_instructions(&id))?;
+    assert_eq!(added, ["more"]);
+    let generation = store.status(&id)?.generation;
+    case.while_locked(|| store.finish(&id, generation, &Err(TaskError::MissingArtifact)))?;
     Ok(())
 }
 

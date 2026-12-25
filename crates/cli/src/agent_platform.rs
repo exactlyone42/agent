@@ -12,6 +12,7 @@ mod request;
 mod settings;
 mod state_dir;
 mod text;
+mod user_settings;
 mod watch_cancel;
 
 use command::{

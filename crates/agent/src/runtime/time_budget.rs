@@ -1,7 +1,7 @@
 use crate::prelude::*;
 use tokio::time::Instant;
 
-const LONGEST_RUN: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+const LONGEST_RUN: Duration = Duration::from_hours(8760);
 const LONGEST_WRAP_UP: Duration = Duration::from_secs(30);
 const WRAP_UP_SHARE: u32 = 4;
 

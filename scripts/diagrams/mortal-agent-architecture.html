@@ -282,7 +282,8 @@
         <div class="body">
           <p>
             SQLite 第 4
-            版：存任務、事件、對話、工具與改檔紀錄，中斷後可接續；改檔前留原檔，升級前先備份。每個任務一個檔案鎖，只准一個程序執行
+            版：存任務、事件、對話、工具與改檔紀錄，中斷後可接續；改檔前留原檔，升級前先備份。每個任務一個檔案鎖，同時最多
+            4 個任務
           </p>
         </div>
       </div>
@@ -333,7 +334,9 @@
         "
       >
         <b>openai crate</b>
-        <div class="body"><p>實作 Model：把對話送到 Gateway</p></div>
+        <div class="body">
+          <p>實作 Model：把對話送到 Gateway；不在本機就只准 https</p>
+        </div>
       </div>
       <div
         class="box"
@@ -510,7 +513,7 @@
           <p>CLI 沒載入 Planner，也沒有接真實的 StepCheck</p>
           <p>沒有計畫時不會擋答案</p>
           <p>對任務成效的影響沒有量測</p>
-          <p>Windows、macOS 與真實模型的測試尚未跑，只跑過 Linux</p>
+          <p>Windows、macOS 的測試尚未跑；真模型只試過小任務</p>
         </div>
       </div>
       <div

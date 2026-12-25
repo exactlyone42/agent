@@ -8,7 +8,7 @@ use crate::store::{
     conversation::add_message,
     file_changes::record_change,
     file_reads::record_read,
-    sqlite_settings::{DECIDED_BY_TASK_POLICY, USES_SPENT},
+    sqlite_settings::{BUSY_TIMEOUT, DECIDED_BY_TASK_POLICY, TOOL_RECORD_WAIT, USES_SPENT},
     tool_scope::tool_scope,
 };
 use crate::task::FileTask;
@@ -67,9 +67,7 @@ impl TaskStore {
         if call_id.is_empty() || call_id.len() > CALL_ID_LIMIT || args.len() > MAX_ARGS_BYTES {
             return Err(StoreError::InvalidToolCall);
         }
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = self.begin_tool_record()?;
         let (spec_json, spec_hash, spec_revision, policy_revision, generation): (String,String,i64,i64,i64) = transaction.query_row(
             "SELECT s.spec_json,s.spec_hash,s.spec_revision,s.policy_revision,t.generation FROM task_specs s JOIN tasks t USING(task_id)
              WHERE s.task_id=?1 AND t.recorded_state=?2", params![task_id, TaskState::Running],
@@ -125,10 +123,16 @@ impl TaskStore {
         })
     }
 
+    fn begin_tool_record(&mut self) -> rusqlite::Result<Transaction<'_>> {
+        self.connection.busy_timeout(TOOL_RECORD_WAIT)?;
+        let transaction =
+            Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate);
+        self.connection.busy_timeout(BUSY_TIMEOUT)?;
+        transaction
+    }
+
     pub fn claim(&mut self, prepared: &PreparedIntent) -> Result<Claim, StoreError> {
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = self.begin_tool_record()?;
         let value: Option<(String,i64,bool)> = transaction.query_row(
             "SELECT a.status AS approval_status,a.uses_remaining,a.expires_at>unixepoch() AS unexpired FROM approvals a JOIN tool_intents i USING(intent_id) JOIN tasks t USING(task_id) JOIN task_specs s USING(task_id)
              WHERE a.approval_id=?1 AND i.task_id=?2 AND i.call_id=?3 AND a.args_hash=?4 AND i.args_hash=a.args_hash AND a.spec_revision=?5
@@ -194,9 +198,7 @@ impl TaskStore {
             ToolResult::Failed => (IntentStatus::Failed, EventKind::ToolFailed),
         };
         let call_id = &outcome.call.id;
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = self.begin_tool_record()?;
         let intent_id: String = transaction.query_row("UPDATE tool_intents SET status=?3 WHERE task_id=?1 AND call_id=?2 AND step_id=?4 AND generation=(SELECT generation FROM tasks WHERE task_id=?1) AND status=?5 RETURNING intent_id",
             params![task_id,call_id,status,outcome.turn as i64,IntentStatus::Dispatched], |r| r.get(0)).optional()?.ok_or(StoreError::Conflict)?;
         append(&transaction, task_id, kind, &intent_id)?;
@@ -229,9 +231,7 @@ impl TaskStore {
     }
 
     pub fn record_rejection(&mut self, task_id: &str, dispatch_id: &str) -> Result<(), StoreError> {
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = self.begin_tool_record()?;
         append(&transaction, task_id, EventKind::ToolRejected, dispatch_id)?;
         transaction.commit()?;
         Ok(())

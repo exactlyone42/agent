@@ -137,6 +137,7 @@ impl TaskStore {
     }
 
     pub fn start_spec(&mut self, spec: &TaskSpec) -> Result<(String, i64), StoreError> {
+        self.locks.take_run_slot()?;
         self.create_task(Some(spec))
     }
 
@@ -195,6 +196,7 @@ impl TaskStore {
                 TaskError::Timeout
                 | TaskError::Harness(_)
                 | TaskError::OutOfQuota
+                | TaskError::KeyRejected
                 | TaskError::State,
             ) => TaskState::OutcomeUnknown,
             Err(_) => TaskState::Failed,

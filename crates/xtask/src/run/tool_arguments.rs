@@ -22,7 +22,7 @@ pub(crate) const MUTATION_TIMEOUT_SECONDS: &str = "90";
 pub(crate) const TASK_EXCLUDE_PATTERN: &str =
     r"crates/xtask/src/run/task\.rs:\d+:\d+: replace Task::(run|all) -> ";
 pub(crate) const AGENT_EXCLUDE_PATTERN: &str =
-    r"crates/agent/src/file_check/(input|single_link)/windows\.rs:";
+    r"crates/agent/src/(file_check/(input|single_link)|folder_file)/windows\.rs:";
 pub(crate) const LIST_FILES: &str = "ls-files";
 pub(crate) const NUL_SEPARATED_FLAG: &str = "-z";
 pub(crate) const NUL: char = '\0';

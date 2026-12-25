@@ -121,7 +121,7 @@ impl RecordScenario {
         sync.release();
         match self.action {
             "receipt_busy_timeout" => {
-                assert!(self.running().wait_for(Duration::from_secs(5)));
+                assert!(self.running().wait_for(Duration::from_secs(15)));
             }
             "receipt_busy_cancel" => {
                 sleep(Duration::from_millis(950));

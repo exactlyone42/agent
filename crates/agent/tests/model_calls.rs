@@ -300,6 +300,7 @@ async fn a_wait_that_does_not_fit_in_the_time_left_ends_the_run_at_once() {
 async fn other_failures_are_not_tried_again() {
     for failure in [
         ModelFailure::OutOfQuota,
+        ModelFailure::KeyRejected,
         ModelFailure::Refused,
         ModelFailure::BadReply,
     ] {

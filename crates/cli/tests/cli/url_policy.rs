@@ -36,7 +36,7 @@ fn url_policy_and_json_size() {
         let result = case.run(&["run", task.to_str().unwrap()]);
         assert_eq!(result.code(), Some(1));
         let message = if REJECTED.contains(&endpoint) {
-            "目前只接受"
+            "不能使用這個模型入口"
         } else {
             "無法開啟獲准的來源"
         };

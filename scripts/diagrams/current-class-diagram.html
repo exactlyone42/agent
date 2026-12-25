@@ -343,7 +343,7 @@
         <i>«從任務檔讀入»</i><b>Request</b>
         <div>
           <p>endpoint、model、其他參數</p>
-          <p>FileTask 內含工具清單與上限</p>
+          <p>FileTask 內含工作資料夾、工具清單與上限</p>
         </div>
         <div><p>load(path)</p></div>
       </div>
@@ -420,27 +420,30 @@
           <p>save_message、save_model_call、take_instructions</p>
           <p>status、events、list、result、request_cancel</p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
-          <p>TaskApprovals 實作 ApprovalStore，組成 TaskGate</p>
+          <p>
+            TaskApprovals 實作 ApprovalStore，組成 TaskGate；讀檔、改檔另記一筆
+          </p>
         </div>
       </div>
       <div
         class="box"
-        style="left: 456px; top: 422px; width: 300px; height: 252px"
+        style="left: 456px; top: 422px; width: 386px; height: 252px"
       >
         <b>任務流程 task.rs、TaskJournal</b>
         <div>
           <p>FileTask、Progress、TaskReport、TaskError</p>
           <p>file_check：輸入檢查、結果驗證</p>
+          <p>TaskFolder：只開工作資料夾內的檔案；改檔前留原檔</p>
         </div>
         <div>
           <p>run_file_task：組出 AgentRuntime；上限由 TaskLimits 給</p>
-          <p>工具：ReadInput、WriteOutput</p>
+          <p>工具：ReadInput、WriteOutput、ListFiles、ReadFile、EditFile</p>
           <p>TaskJournal 實作 Hook：存對話與模型呼叫，准駁交給 TaskGate</p>
         </div>
       </div>
       <div
         class="box"
-        style="left: 772px; top: 422px; width: 370px; height: 252px"
+        style="left: 858px; top: 422px; width: 316px; height: 252px"
       >
         <b>AgentRuntime&lt;M, H&gt;</b>
         <div>
@@ -458,7 +461,7 @@
       </div>
       <div
         class="box"
-        style="left: 1158px; top: 422px; width: 354px; height: 252px"
+        style="left: 1190px; top: 422px; width: 322px; height: 252px"
       >
         <b>Arbitration、RunState</b>
         <div>

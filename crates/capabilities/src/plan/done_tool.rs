@@ -37,7 +37,7 @@ impl PlanDoneTool {
             .find(&current.check)
             .map_err(ToolError::failed)?;
         if let Err(reason) = check.run().await {
-            return Err(ToolError(format!(
+            return Err(ToolError::Failed(format!(
                 "check {} failed for step {}: {reason}. Fix it and call plan_done again, or revise the plan with plan_set",
                 current.check, current.id
             )));

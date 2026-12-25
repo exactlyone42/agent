@@ -66,13 +66,19 @@ impl TaskStore {
 
     fn write_is_unconfirmed(&self, task_id: &str) -> Result<bool, StoreError> {
         Ok(self.connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM tool_intents WHERE task_id=?1 AND status=?2 AND tool_name<>?3)",
-            params![task_id, IntentStatus::Dispatched, READ_INPUT_TOOL],
+            "SELECT EXISTS(SELECT 1 FROM tool_intents
+             WHERE task_id=?1 AND status=?2 AND tool_name IN (?3, ?4))",
+            params![
+                task_id,
+                IntentStatus::Dispatched,
+                WRITE_OUTPUT_TOOL,
+                EDIT_FILE_TOOL
+            ],
             |r| r.get(0),
         )?)
     }
 
-    fn spec(&self, task_id: &str) -> Result<TaskSpec, StoreError> {
+    pub(crate) fn spec(&self, task_id: &str) -> Result<TaskSpec, StoreError> {
         let (json, hash): (String, String) = self.connection.query_row(
             "SELECT spec_json, spec_hash FROM task_specs WHERE task_id=?1",
             [task_id],

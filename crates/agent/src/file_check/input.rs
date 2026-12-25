@@ -29,3 +29,10 @@ fn ensure_acceptable(metadata: &Metadata, limit: u64) -> Result<(), InputError> 
     }
     Err(InputError::InvalidFile)
 }
+
+pub(crate) fn read_text(path: &Path) -> Option<String> {
+    let mut content = String::new();
+    let mut file = open_checked(path, FILE_LIMIT).ok()?;
+    file.read_to_string(&mut content).ok()?;
+    Some(content)
+}

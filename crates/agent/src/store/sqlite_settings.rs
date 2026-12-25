@@ -18,6 +18,7 @@ pub(crate) const SYNCHRONOUS_FULL: i64 = 2;
 pub(crate) const FOREIGN_KEYS_ON: i64 = 1;
 pub(crate) const JOURNAL_MODE_WAL: &str = "wal";
 pub(crate) const SYNCHRONOUS_MODE_FULL: &str = "FULL";
+pub(crate) const ORIGINALS_DIRECTORY: &str = "originals";
 pub(crate) const PRAGMA_USER_VERSION: &str = "user_version";
 pub(crate) const PRAGMA_APPLICATION_ID: &str = "application_id";
 pub(crate) const PRAGMA_JOURNAL_MODE: &str = "journal_mode";

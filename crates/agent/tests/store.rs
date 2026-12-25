@@ -14,6 +14,7 @@ const DATABASE: &str = "tasks.sqlite3";
 fn verified() -> Result<TaskReport, TaskError> {
     Ok(TaskReport {
         artifact: ArtifactState::Verified,
+        artifact_created: true,
         assistant_message: "must never be saved in events".into(),
     })
 }
@@ -27,6 +28,7 @@ fn results_and_ordered_events_survive_reopen() -> Result<(), Box<dyn std::error:
         (
             Ok(TaskReport {
                 artifact: ArtifactState::AwaitingReview,
+                artifact_created: true,
                 assistant_message: String::new(),
             }),
             "needs_review",

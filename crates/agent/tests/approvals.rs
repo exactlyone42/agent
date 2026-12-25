@@ -12,8 +12,9 @@ fn spec(tools: &[&str]) -> TaskSpec {
         task_file: workspace.join("task.json"),
         task: FileTask {
             prompt: "work".into(),
-            input: workspace.join("input"),
-            output: workspace.join("output"),
+            input: Some(workspace.join("input")),
+            output: Some(workspace.join("output")),
+            folder: None,
             expected: Some("result".into()),
             allowed_tools: tools.iter().map(|tool| tool.to_string()).collect(),
             limits: Default::default(),

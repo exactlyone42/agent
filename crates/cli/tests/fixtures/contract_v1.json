@@ -1,7 +1,7 @@
 {
   "version": {
     "program_version": "*",
-    "contract_version": "1.6",
+    "contract_version": "1.7",
     "commands": [
       "--help",
       "version",
@@ -73,6 +73,7 @@
       "task_finished",
       "task_not_resumable",
       "task_files_changed",
+      "folder_rejected",
       "negative_event_position",
       "task_spec_invalid",
       "tool_call_invalid",
@@ -293,7 +294,8 @@
       {
         "path": "*",
         "change": "created",
-        "diff": "@@ -0,0 +1,1 @@\n+ORIGINAL FIXTURE\n\\ No newline at end of file\n",
+        "original_path": null,
+        "diff": "@@ -0,0 +1 @@\n+ORIGINAL FIXTURE\n\\ No newline at end of file\n",
         "changed_after_task": false
       }
     ]

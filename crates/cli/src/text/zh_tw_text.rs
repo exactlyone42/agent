@@ -38,6 +38,10 @@ pub fn zh_tw_text(message: &Message) -> String {
             "沒有接續任務，因為這個路徑和任務紀錄不符：{}；請還原（寫入失敗留下的檔案請移走）後再接續一次，或開新任務",
             path.display()
         ),
+        Message::FolderRejected(path) => format!(
+            "不能使用這個工作資料夾：{}；它必須是已存在、可讀取的資料夾，不能是連結，裡面不能有任務檔，也不能和狀態資料夾互相包含",
+            path.display()
+        ),
         Message::Store(error) => zh_tw_store_text(error).into(),
         Message::Task(error) => zh_tw_task_text(error).into(),
         Message::FinishUnconfirmed(error) => {

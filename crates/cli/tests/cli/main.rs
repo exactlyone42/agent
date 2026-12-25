@@ -17,6 +17,10 @@ mod fake_server;
 mod file_task_handler;
 mod file_task_run;
 mod file_tasks;
+mod folder_results;
+mod folder_rules;
+mod folder_task;
+mod folder_tools;
 mod follow_events;
 mod held_task;
 mod instruct_task;
@@ -57,6 +61,10 @@ mod crash_task;
 mod empty_store;
 #[cfg(unix)]
 mod fifo_source;
+#[cfg(target_os = "linux")]
+mod folder_faults;
+#[cfg(unix)]
+mod folder_links;
 #[cfg(target_os = "linux")]
 mod full_output;
 #[cfg(unix)]

@@ -17,7 +17,7 @@ pub(crate) use crate::{
         task_state::TaskState,
         task_store::TaskStore,
     },
-    task_settings::{FILE_LIMIT, READ_INPUT_TOOL, WRITE_OUTPUT_TOOL},
+    task_settings::{EDIT_FILE_TOOL, FILE_LIMIT, READ_INPUT_TOOL, WRITE_OUTPUT_TOOL},
 };
 pub(crate) use agent_harness::{
     CancellationToken, Event, Hook, Message, Model, ModelCall, ModelFailure, MortalAgent, RunError,

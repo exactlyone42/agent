@@ -1,10 +1,9 @@
 use crate::prelude::*;
 use crate::{
     file_check::verification::open_unchanged,
+    line_diff::line_diff,
     store::{task_store::TaskRecord, written_file::WrittenFile},
 };
-
-const NO_FINAL_NEWLINE: &str = "\n\\ No newline at end of file\n";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -19,6 +18,7 @@ pub enum VerificationOutcome {
 #[serde(rename_all = "snake_case")]
 pub enum Change {
     Created,
+    Edited,
     Unconfirmed,
 }
 
@@ -26,6 +26,7 @@ pub enum Change {
 pub struct FileResult {
     pub path: String,
     pub change: Change,
+    pub original_path: Option<String>,
     pub diff: Option<String>,
     pub changed_after_task: Option<bool>,
 }
@@ -46,10 +47,13 @@ impl TaskStore {
         let written = self
             .written_file(task_id)?
             .filter(|_| record.artifact_created != Some(false));
+        let verification = verification_of(&record, written.as_ref());
+        let mut files: Vec<_> = written.map(file_result).into_iter().collect();
+        files.extend(self.edited_files(task_id)?);
         Ok(TaskResult {
-            verification: verification_of(&record, written.as_ref()),
+            verification,
             assistant_message: self.last_answer(task_id)?,
-            files: written.map(file_result).into_iter().collect(),
+            files,
             task_id: record.task_id,
             state: record.state,
             recorded_state: record.recorded_state,
@@ -76,31 +80,16 @@ fn file_result(file: WrittenFile) -> FileResult {
         return FileResult {
             path: file.path,
             change: Change::Unconfirmed,
+            original_path: None,
             diff: None,
             changed_after_task: None,
         };
     };
     FileResult {
         change: Change::Created,
-        diff: Some(new_file_diff(&content)),
+        original_path: None,
+        diff: Some(line_diff("", &content)),
         changed_after_task: Some(open_unchanged(Path::new(&file.path), &content).is_none()),
         path: file.path,
     }
-}
-
-fn new_file_diff(content: &str) -> String {
-    if content.is_empty() {
-        return String::new();
-    }
-    let lines: Vec<&str> = content.split_inclusive('\n').collect();
-    let ending = if content.ends_with('\n') {
-        ""
-    } else {
-        NO_FINAL_NEWLINE
-    };
-    format!(
-        "@@ -0,0 +1,{} @@\n+{}{ending}",
-        lines.len(),
-        lines.join("+")
-    )
 }

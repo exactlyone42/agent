@@ -199,7 +199,8 @@ impl<M: Model, H: Hook> AgentRuntime<M, H> {
         };
         let (output, result) = match returned {
             Ok(output) => (output, ToolResult::Succeeded),
-            Err(error) => (error.to_string().into(), ToolResult::Failed),
+            Err(ToolError::Unconfirmed(why)) => return Err(RunError::Stopped(why)),
+            Err(ToolError::Failed(why)) => (why.into(), ToolResult::Failed),
         };
         state.record_report(
             &call.id,

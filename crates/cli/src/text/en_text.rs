@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn en_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq]\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
+            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq] [{OPTION_FOLLOW}]\n       {APP_NAME} {COMMAND_LIST} [last-task-id-of-the-previous-page]\n       {APP_NAME} {COMMAND_RESULT} <task-id>\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page, or add {OPTION_FOLLOW} to keep printing until the task ends.\n{COMMAND_LIST} returns at most {TASK_PAGE_SIZE} tasks per call, the latest update first.\n{COMMAND_RESULT} prints the content of the file that the task wrote.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} must not be empty"),
         Message::NoUserDataDir => {

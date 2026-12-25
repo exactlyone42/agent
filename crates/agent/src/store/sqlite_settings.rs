@@ -25,3 +25,4 @@ pub(crate) const PRAGMA_FOREIGN_KEYS: &str = "foreign_keys";
 pub(crate) const PRAGMA_TRUSTED_SCHEMA: &str = "trusted_schema";
 pub(crate) const TIMESTAMP_NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 pub const EVENT_PAGE_SIZE: i64 = 100;
+pub const TASK_PAGE_SIZE: i64 = 100;

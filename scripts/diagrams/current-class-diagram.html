@@ -351,9 +351,10 @@
         class="box"
         style="left: 702px; top: 174px; width: 280px; height: 160px"
       >
-        <i>«run、status、events、version»</i><b>命令函式</b>
+        <i>«六個指令，加上說明»</i><b>命令函式</b>
         <div>
-          <p>run_command 建立 OpenAi 連線，再呼叫 run_file_task</p>
+          <p>run、status、events、list、result、version</p>
+          <p>run_command 呼叫 run_file_task</p>
           <p>open_store 開任務庫</p>
         </div>
       </div>
@@ -409,10 +410,10 @@
         <div>
           <p>TaskStore：SQLite 任務庫第 4 版；升級前先備份</p>
           <p>TaskLocks：每個任務一個檔案鎖，只准一個程序執行</p>
-          <p>TaskSpec、TaskRecord、TaskState、TaskEvent</p>
+          <p>TaskRecord、TaskSummary、TaskResult、TaskEvent</p>
         </div>
         <div>
-          <p>start_spec、lock_task、finish、status、events</p>
+          <p>start_spec、lock_task、finish、status、events、list、result</p>
           <p>prepare_intent、claim、receipt、denied_tools</p>
           <p>TaskApprovals 實作 ApprovalStore</p>
           <p>task_gate：組出 TaskGate（套任務庫）</p>

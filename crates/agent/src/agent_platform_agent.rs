@@ -4,6 +4,7 @@ compile_error!("agent-platform-agent supports only unix and windows");
 #[path = "task.rs"]
 mod file_task;
 mod prelude;
+pub mod task_result;
 mod task_settings;
 pub mod tool_refusal;
 mod tool_refusal_messages;
@@ -53,18 +54,21 @@ pub mod store {
     pub(crate) mod store_error;
     pub(crate) mod stored_versions;
     pub(crate) mod task_events;
+    pub(crate) mod task_list;
     pub(crate) mod task_lock;
     pub(crate) mod task_state;
     pub(crate) mod task_store;
+    pub(crate) mod written_file;
 
     pub use approval_limits::{APPROVAL_TTL_SECONDS, TOOL_CALL_LIMIT};
     pub use approval_status::ApprovalStatus;
     pub use approvals::{Claim, PreparedIntent, TaskSpec};
     pub use backup::BackupError;
     pub use event_kind::EVENT_TYPES;
-    pub use sqlite_settings::EVENT_PAGE_SIZE;
+    pub use sqlite_settings::{EVENT_PAGE_SIZE, TASK_PAGE_SIZE};
     pub use store_error::StoreError;
     pub use task_events::TaskEvent;
+    pub use task_list::TaskSummary;
     pub use task_state::{INTERRUPTED, TaskState};
     pub use task_store::{StoreAccess, TaskRecord, TaskStore};
 }

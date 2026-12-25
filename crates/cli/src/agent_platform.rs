@@ -13,11 +13,20 @@ mod state_dir;
 mod text;
 
 use command::{
-    events_command::events_command, help_command::help_command, run_command::run_command,
-    status_command::status_command, version_command::version_command,
+    events_command::{events_command, follow_command},
+    help_command::help_command,
+    list_command::list_command,
+    result_command::result_command,
+    run_command::run_command,
+    status_command::status_command,
+    version_command::version_command,
 };
 use output::Failure;
-use settings::{COMMAND_HELP, COMMAND_VERSION};
+use settings::COMMAND_HELP;
+
+fn id(value: &OsStr) -> Result<&str, Message> {
+    value.to_str().ok_or(Message::InvalidTaskId)
+}
 
 async fn run(locale: Locale) -> Result<ExitCode, Message> {
     let mut arguments = std::env::args_os();
@@ -29,9 +38,18 @@ async fn run(locale: Locale) -> Result<ExitCode, Message> {
     match (command.to_str(), rest) {
         (Some(COMMAND_HELP), []) => help_command(locale),
         (Some(COMMAND_VERSION), []) => version_command(),
-        (Some(COMMAND_STATUS), [task_id]) => status_command(locale, task_id),
-        (Some(COMMAND_EVENTS), [task_id]) => events_command(task_id, None),
-        (Some(COMMAND_EVENTS), [task_id, after]) => events_command(task_id, Some(after)),
+        (Some(COMMAND_STATUS), [task_id]) => status_command(locale, id(task_id)?),
+        (Some(COMMAND_LIST), []) => list_command(None),
+        (Some(COMMAND_LIST), [after]) => list_command(Some(id(after)?)),
+        (Some(COMMAND_RESULT), [task_id]) => result_command(id(task_id)?),
+        (Some(COMMAND_EVENTS), [task_id]) => events_command(id(task_id)?, None),
+        (Some(COMMAND_EVENTS), [task_id, follow]) if follow == OPTION_FOLLOW => {
+            follow_command(locale, id(task_id)?, None)
+        }
+        (Some(COMMAND_EVENTS), [task_id, after]) => events_command(id(task_id)?, Some(after)),
+        (Some(COMMAND_EVENTS), [task_id, after, follow]) if follow == OPTION_FOLLOW => {
+            follow_command(locale, id(task_id)?, Some(after))
+        }
         (Some(COMMAND_RUN), [path]) => run_command(locale, Path::new(path)).await,
         _ => Err(Message::Help),
     }

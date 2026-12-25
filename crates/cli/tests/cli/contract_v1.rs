@@ -88,5 +88,7 @@ fn a_finished_task_matches_the_first_contract() {
     assert_contract("run_finished", report);
     assert_contract("status", status);
     assert_contract("events", events.into());
+    assert_contract("list", run.case.run(&["list"]).json());
+    assert_contract("result", run.case.run(&["result", &task_id]).json());
     assert_contract("failure", run.case.run(&["status", "absent"]).json());
 }

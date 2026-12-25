@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 pub struct Running {
     child: Child,
-    lines: Receiver<String>,
+    printed: Receiver<String>,
+    shown: Receiver<String>,
     stdout: Option<JoinHandle<String>>,
     stderr: Option<JoinHandle<String>>,
     deadline: Instant,
@@ -20,12 +21,14 @@ impl Running {
         let mut child = command.spawn().expect("cannot start agent-platform");
         let stdout = child.stdout.take().expect("stdout pipe");
         let stderr = child.stderr.take().expect("stderr pipe");
-        let (sender, lines) = channel();
+        let (print, printed) = channel();
+        let (show, shown) = channel();
         Self {
             child,
-            lines,
-            stdout: Some(spawn(move || collect_lines(stdout, None))),
-            stderr: Some(spawn(move || collect_lines(stderr, Some(sender)))),
+            printed,
+            shown,
+            stdout: Some(spawn(move || collect_lines(stdout, &print))),
+            stderr: Some(spawn(move || collect_lines(stderr, &show))),
             deadline,
         }
     }
@@ -50,11 +53,19 @@ impl Running {
         }
     }
 
-    pub fn stderr_line(&self, wait: Duration) -> Option<String> {
+    fn line(&self, lines: &Receiver<String>, wait: Duration) -> Option<String> {
         let until = self.limit(wait);
-        self.lines
+        lines
             .recv_timeout(until.saturating_duration_since(Instant::now()))
             .ok()
+    }
+
+    pub fn stdout_line(&self, wait: Duration) -> Option<String> {
+        self.line(&self.printed, wait)
+    }
+
+    pub fn stderr_line(&self, wait: Duration) -> Option<String> {
+        self.line(&self.shown, wait)
     }
 
     pub fn wait_for(&mut self, wait: Duration) -> bool {

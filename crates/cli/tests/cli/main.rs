@@ -15,6 +15,7 @@ mod fake_server;
 mod file_task_handler;
 mod file_task_run;
 mod file_tasks;
+mod follow_events;
 mod invalid_configuration;
 mod invalid_state_directory;
 mod locale_selection;
@@ -30,6 +31,7 @@ mod running;
 mod serve_connection;
 mod stored_result;
 mod task_id_of;
+mod task_results;
 mod text_message;
 mod tool_call_message;
 mod url_policy;
@@ -37,6 +39,8 @@ mod usage_with;
 mod write_json;
 mod write_redirect;
 
+#[cfg(unix)]
+mod empty_store;
 #[cfg(unix)]
 mod fifo_source;
 #[cfg(target_os = "linux")]
@@ -49,6 +53,8 @@ mod interrupt_pending_model;
 mod invalid_key_encoding;
 #[cfg(unix)]
 mod keep_open;
+#[cfg(target_os = "linux")]
+mod list_tasks;
 #[cfg(unix)]
 mod make_fifo;
 #[cfg(target_os = "linux")]

@@ -222,6 +222,11 @@ fn migration_preserves_v1_tasks_events_and_read_only_access()
     let reader = TaskStore::read(&path)?;
     assert_eq!(reader.events("old", 0)?[0].event_id, "old-event");
     assert_eq!(reader.status("old")?.schema_version, 1);
+    let listed = reader.list(None)?;
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].record.task_id, "old");
+    assert_eq!(listed[0].workspace, None);
+    assert!(reader.result("old")?.files.is_empty());
     drop(reader);
     let store = TaskStore::open(&path)?;
     assert_eq!(store.events("old", 0)?[0].event_id, "old-event");

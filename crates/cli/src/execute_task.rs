@@ -11,7 +11,10 @@ use agent_platform_agent::{
     store::TaskStore,
     task::{CancellationToken, FileTask, Progress, TaskReport, run_file_task},
 };
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 pub struct Execution {
     pub store: TaskStore,
@@ -22,19 +25,21 @@ pub struct Execution {
 }
 
 pub fn connect(request: &Request) -> Result<OpenAi, Message> {
+    open_service(&request.endpoint, &request.model, MODEL_REQUEST_TIMEOUT)
+        .map(|model| model.parameters(request.model_parameters.clone()))
+}
+
+pub fn open_service(
+    endpoint: &url::Url,
+    model: &str,
+    timeout: Duration,
+) -> Result<OpenAi, Message> {
     let key = match std::env::var(API_KEY_ENV) {
         Ok(value) => value,
         Err(std::env::VarError::NotPresent) => String::new(),
         Err(_) => return Err(Message::ApiKeyInvalid),
     };
-    OpenAi::new(
-        &request.endpoint,
-        request.model.clone(),
-        key,
-        MODEL_REQUEST_TIMEOUT,
-    )
-    .map(|model| model.parameters(request.model_parameters.clone()))
-    .map_err(|_| Message::ModelClientFailed)
+    OpenAi::new(endpoint, model, key, timeout).map_err(|_| Message::ModelClientFailed)
 }
 
 pub fn cancel_on_interrupt() -> Result<CancellationToken, Message> {

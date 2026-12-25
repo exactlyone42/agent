@@ -47,10 +47,9 @@ pub fn check_output(spec: &TaskSpec) -> Result<(), Message> {
     Ok(())
 }
 
-pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
-    let create = access == StoreAccess::Create;
+pub fn state_folder(access: StoreAccess) -> Result<PathBuf, Message> {
     let directory = state_directory()?;
-    if create {
+    if access == StoreAccess::Create {
         crate::state_dir::create_directory(&directory)
             .map_err(|_| Message::StateDirCreateFailed)?;
     }
@@ -61,7 +60,12 @@ pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
     if !crate::state_dir::is_private(&metadata) {
         return Err(Message::StateDirTooOpen);
     }
-    let path = directory.join(DATABASE_FILE);
+    Ok(directory)
+}
+
+pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
+    let create = access == StoreAccess::Create;
+    let path = state_folder(access)?.join(DATABASE_FILE);
     match std::fs::symlink_metadata(&path) {
         Ok(metadata) => {
             if !metadata.is_file() {

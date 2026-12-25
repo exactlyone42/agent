@@ -1,3 +1,4 @@
+use crate::output::CheckName;
 use crate::prelude::*;
 use crate::text::{en_notice_text::en_notice_text, zh_tw_notice_text::zh_tw_notice_text};
 
@@ -7,6 +8,9 @@ pub enum Notice<'a> {
     TaskCancelled,
     CancelUnconfirmed,
     ToolNotAllowed(&'a str),
+    CheckPassed(CheckName),
+    CheckFailed(CheckName, &'a str),
+    GatewaySkipped,
 }
 
 impl Notice<'_> {

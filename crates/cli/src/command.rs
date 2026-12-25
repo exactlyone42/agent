@@ -1,4 +1,5 @@
 pub(crate) mod cancel_command;
+pub(crate) mod doctor_command;
 pub(crate) mod events_command;
 pub(crate) mod help_command;
 pub(crate) mod instruct_command;

@@ -1,3 +1,4 @@
+use crate::output::CheckName;
 use crate::prelude::*;
 
 pub fn en_notice_text(notice: &Notice<'_>) -> String {
@@ -9,5 +10,16 @@ pub fn en_notice_text(notice: &Notice<'_>) -> String {
         Notice::ToolNotAllowed(name) => {
             format!("The tool {name} is not in allowed_tools, so it did not run.")
         }
+        Notice::CheckPassed(name) => format!("{}: passed", label(*name)),
+        Notice::CheckFailed(name, reason) => format!("{}: failed. {reason}", label(*name)),
+        Notice::GatewaySkipped => format!("Model service: not checked; to check it, add its URL, for example {APP_NAME} {COMMAND_DOCTOR} http://127.0.0.1:8080/v1"),
+    }
+}
+
+fn label(name: CheckName) -> &'static str {
+    match name {
+        CheckName::Cpu => "CPU",
+        CheckName::StateFolder => "State folder",
+        CheckName::Gateway => "Model service",
     }
 }

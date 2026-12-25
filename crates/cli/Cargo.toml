@@ -15,12 +15,15 @@ ctrlc = { version = "3.5.2", features = ["termination"] }
 directories = "6.0.0"
 serde.workspace = true
 serde_json.workspace = true
+tempfile = "3.27.0"
 tokio = { workspace = true, features = ["net"] }
 url.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", features = ["system"] }
+
 [dev-dependencies]
 rusqlite = { version = "0.41.0", default-features = false, features = ["bundled"] }
-tempfile = "3.27.0"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2.191"

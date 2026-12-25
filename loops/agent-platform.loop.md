@@ -56,12 +56,12 @@ M00、PLE1 已 DONE。
 
 ## 需要人或外部條件（不擋其他票）
 
-真人驗收；Windows／macOS 實機；Gateway 虛擬金鑰；簽章憑證（花錢）。
+真人驗收；Windows／macOS 實機；正式發布金鑰；簽章憑證（花錢）。
 
 ## 目前狀態
 
 - 已有程式：M1–M3、M8；`scheduler` 未建。
-- 未證明：Windows／macOS、公司 Gateway（非本機）、真人驗收（P02-C9）。
-- 下一步：CLI-12（P03a-I2、I3、I4，Linux 安裝）
+- 未證明：Windows／macOS、公司 Gateway（非本機）、真人驗收（P02-C9、P03a-I4）、正式發布金鑰（P03a-I2）。
+- 下一步：UI-01（agent-ade 的地基）；CLI-13 等 Windows／macOS 實機
 - owner：單一寫入者
 - checkpoint：agent-platform.checkpoints.jsonl（只經 ~/tools/cash-rule-checkpoint 寫）

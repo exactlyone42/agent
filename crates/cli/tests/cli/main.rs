@@ -11,6 +11,7 @@ mod compile_fixture;
 mod completion;
 mod contract_v1;
 mod count_events;
+mod doctor;
 mod english_messages;
 mod error_codes;
 mod existing_directory_without_database;

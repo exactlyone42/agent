@@ -33,7 +33,10 @@ impl Request {
         {
             return Err(Message::TaskFileInvalid);
         }
-        request.check_endpoint()?;
+        if request.model.trim().is_empty() {
+            return Err(Message::EndpointRejected);
+        }
+        check_endpoint(&request.endpoint)?;
         Ok(request)
     }
 
@@ -53,31 +56,30 @@ impl Request {
             task,
         }
     }
+}
 
-    fn check_endpoint(&self) -> Result<(), Message> {
-        let loopback = match self.endpoint.host() {
-            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
-            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
-            _ => false,
-        };
-        if !matches!(self.endpoint.scheme(), SCHEME_HTTP | SCHEME_HTTPS)
-            || !self.endpoint.username().is_empty()
-            || self.endpoint.password().is_some()
-            || self.endpoint.query().is_some()
-            || self.endpoint.fragment().is_some()
-            || self.model.trim().is_empty()
-        {
-            return Err(Message::EndpointRejected);
-        }
-        if loopback {
-            return Ok(());
-        }
-        if self.endpoint.scheme() == SCHEME_HTTPS
-            && let Some(host) = self.endpoint.host()
-            && listed_gateways()?.iter().any(|listed| *listed == host)
-        {
-            return Ok(());
-        }
-        Err(Message::EndpointRejected)
+pub fn check_endpoint(endpoint: &url::Url) -> Result<(), Message> {
+    let loopback = match endpoint.host() {
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        _ => false,
+    };
+    if !matches!(endpoint.scheme(), SCHEME_HTTP | SCHEME_HTTPS)
+        || !endpoint.username().is_empty()
+        || endpoint.password().is_some()
+        || endpoint.query().is_some()
+        || endpoint.fragment().is_some()
+    {
+        return Err(Message::EndpointRejected);
     }
+    if loopback {
+        return Ok(());
+    }
+    if endpoint.scheme() == SCHEME_HTTPS
+        && let Some(host) = endpoint.host()
+        && listed_gateways()?.iter().any(|listed| *listed == host)
+    {
+        return Ok(());
+    }
+    Err(Message::EndpointRejected)
 }

@@ -62,6 +62,6 @@ M00、PLE1 已 DONE。
 
 - 已有程式：M1–M3、M8；`scheduler` 未建。
 - 未證明：Windows／macOS、公司 Gateway（非本機）、真人驗收（P02-C9、P03a-I4）、正式發布金鑰（P03a-I2）。
-- 下一步：UI-05（輕量編輯器）；CLI-13 等 Windows／macOS 實機
+- 下一步：UI-06（桌面安裝包與整合驗收）；CLI-13 等 Windows／macOS 實機
 - owner：單一寫入者
 - checkpoint：agent-platform.checkpoints.jsonl（只經 ~/tools/cash-rule-checkpoint 寫）

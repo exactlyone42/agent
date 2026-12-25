@@ -19,6 +19,10 @@
       "kind": "internal",
       "reason": "只動文件與圖"
     },
+    "P04": {
+      "kind": "internal",
+      "reason": "CLI 的接續與取消，隨 P02 交付"
+    },
     "R01": {
       "kind": "internal",
       "reason": "核心函式庫，隨 P02 交付"

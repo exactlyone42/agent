@@ -63,6 +63,12 @@ pub fn state_folder(access: StoreAccess) -> Result<PathBuf, Message> {
     Ok(directory)
 }
 
+pub fn has_no_database() -> Result<bool, Message> {
+    let path = state_folder(StoreAccess::Read)?.join(DATABASE_FILE);
+    Ok(std::fs::symlink_metadata(path)
+        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound))
+}
+
 pub fn open_store(access: StoreAccess) -> Result<TaskStore, Message> {
     let create = access == StoreAccess::Create;
     let path = state_folder(access)?.join(DATABASE_FILE);

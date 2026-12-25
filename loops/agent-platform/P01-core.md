@@ -16,7 +16,7 @@
 | H4  | 取消後延遲工具不能再寫入                                                             | 取消競爭測試；取消後無寫入                 | DONE（寫檔前一刻再檢查取消；寫入中停止、等待中停止都有測試；2026-12-24）                   |
 | H5  | 兩個程序搶同一任務、崩潰於工具前後的恢復                                             | 雙程序測試；崩潰注入；未知副作用不盲重送   | DONE（雙程序搶任務、寫檔前後強制關閉、接續後不重送都有測試；2026-12-25）                   |
 | H6  | 同題比較 Codex 與自寫 harness，列版本、授權、選用原因                                | docs 有比較表與原始輸出                    | DONE（比較表與原始數字在 docs/run-history/eval-runs.md；兩邊模型不同，已寫明；2026-12-25） |
-| H7  | Windows 路徑與程序取消缺口（記錄在 mutation-equivalents.md）                         | 在 Windows 實機跑通或明列阻擋              | PENDING                                                                                    |
+| H7  | Windows 路徑與程序取消缺口（記錄在 mutation-equivalents.md）                         | 在 Windows 實機跑通或明列阻擋              | WAITING（缺 Windows 與 macOS 實機；2026-12-25）                                            |
 | H8  | 事件加 `schema_version`、固定錯誤代碼                                                | 契約文件與測試                             | DONE（契約第 1 版在 docs/design/cli.md；2026-12-24）                                       |
 
 ## 完成條件

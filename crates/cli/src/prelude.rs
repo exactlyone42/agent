@@ -1,10 +1,12 @@
 pub(crate) use crate::{
     locale::Locale,
     message::Message,
+    notice::Notice,
     open_store::open_store,
+    output::{print_json, show_text},
     settings::{
-        API_KEY_ENV, APP_NAME, COMMAND_EVENTS, COMMAND_RUN, COMMAND_STATUS, STATE_DIR_ENV,
-        TASK_FILE_LIMIT_KIB,
+        API_KEY_ENV, APP_NAME, COMMAND_EVENTS, COMMAND_RUN, COMMAND_STATUS, COMMAND_VERSION,
+        STATE_DIR_ENV, TASK_FILE_LIMIT_KIB,
     },
 };
 pub(crate) use agent_platform_agent::{

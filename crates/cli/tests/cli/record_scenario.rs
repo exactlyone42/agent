@@ -10,7 +10,7 @@ use crate::sync_pipes::SyncPipes;
 use crate::text_message::text_message;
 use crate::tool_call_message::tool_call_message;
 use crate::write_json::write_json;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::path::PathBuf;
 use std::thread::sleep;
 use std::time::Duration;
@@ -146,8 +146,7 @@ impl RecordScenario {
         if matches!(action, "listed" | "receipt_busy") {
             assert_eq!(outcome.code(), Some(0), "{}", outcome.stderr);
             assert_eq!(std::fs::read_to_string(&self.artifact).unwrap(), "WRITTEN");
-            let report: Value = serde_json::from_str(&outcome.stdout).unwrap();
-            assert_eq!(report["artifact"], "verified");
+            assert_eq!(outcome.json()["artifact"], "verified");
             assert_eq!(requests, 2);
             return;
         }
@@ -161,24 +160,40 @@ impl RecordScenario {
         if action == "unlisted" {
             assert!(!self.artifact.exists());
             assert_eq!(requests, 2);
+            assert_eq!(outcome.error_code(), "artifact_missing");
+            self.check_refusal(outcome);
             return;
         }
         assert_eq!(requests, 1);
         if action == "claim_failure" {
             assert!(!self.artifact.exists());
+            assert_eq!(outcome.error_code(), "model_run_failed");
             return;
         }
         assert_eq!(std::fs::read_to_string(&self.artifact).unwrap(), "WRITTEN");
         self.check_receipt_stdout(outcome);
     }
 
+    fn check_refusal(&self, outcome: &Outcome) {
+        let notice = "工具 write_output 不在 allowed_tools";
+        assert!(outcome.stderr.contains(notice), "{}", outcome.stderr);
+        let (_, events) = stored_result(&self.case, &self.task_id);
+        assert_eq!(events[1]["event_type"], "approval_denied");
+        assert_eq!(events[1]["tool_name"], "write_output");
+        let reply = self.server.requests()[1].to_string();
+        assert!(reply.contains("not in allowed_tools"), "{reply}");
+    }
+
     fn check_receipt_stdout(&self, outcome: &Outcome) {
-        if self.action != "receipt_busy_cancel" {
-            assert_eq!(outcome.stdout, "");
+        if self.action == "receipt_busy_timeout" {
+            assert_eq!(outcome.error_code(), "finish_unconfirmed");
             return;
         }
-        let report: Value = serde_json::from_str(&outcome.stdout).unwrap();
-        assert_eq!(report["state"], "outcome_unknown");
+        if self.action != "receipt_busy_cancel" {
+            assert_eq!(outcome.error_code(), "model_run_failed");
+            return;
+        }
+        assert_eq!(outcome.json()["state"], "outcome_unknown");
     }
 
     fn check_saved_record(&self) {

@@ -4,7 +4,7 @@ use crate::prelude::*;
 pub fn en_text(message: &Message) -> String {
     match message {
         Message::Help => format!(
-            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq]\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
+            "Usage: {APP_NAME} {COMMAND_RUN} <task.json>\n       {APP_NAME} {COMMAND_STATUS} <task-id>\n       {APP_NAME} {COMMAND_EVENTS} <task-id> [last-seq]\n       {APP_NAME} {COMMAND_VERSION}\n{COMMAND_EVENTS} returns at most {EVENT_PAGE_SIZE} items per call; use the seq of the last item as last-seq to read the next page.\nThis is a development entry point that only connects to local model services; the agent runs without approval prompts and only tools listed in allowed_tools run. It is not an enterprise release."
         ),
         Message::StateDirEmpty => format!("{STATE_DIR_ENV} must not be empty"),
         Message::NoUserDataDir => {
@@ -45,9 +45,6 @@ pub fn en_text(message: &Message) -> String {
         Message::OutcomeUnknown => {
             "The tool result is unconfirmed; check the records and the artifact before continuing".into()
         }
-        Message::StatusMayBeStale => "This is the last saved state and does not prove the process is still running; check the artifact first and do not simply rerun.".into(),
-        Message::TaskStarted(task_id) => format!("Task ID: {task_id}"),
-        Message::TaskCancelled => "The local task was stopped; any artifact already created is kept, so check it before continuing.".into(),
         Message::Store(error) => en_store_text(error).into(),
         Message::Task(error) => en_task_text(error).into(),
         Message::FinishUnconfirmed(error) => format!(

@@ -59,6 +59,7 @@ pub struct TaskEvent {
     pub event_type: String,
     pub created_at: String,
     pub related_id: Option<String>,
+    pub tool_name: Option<String>,
 }
 
 pub struct TaskStore {
@@ -340,14 +341,16 @@ impl TaskStore {
             return Err(StoreError::InvalidCursor);
         }
         self.status(task_id)?;
-        let related = if self.schema_version == FIRST_SCHEMA_VERSION {
-            "NULL"
+        let source = if self.schema_version == FIRST_SCHEMA_VERSION {
+            "NULL AS related_id, NULL AS tool_name FROM events e"
         } else {
-            "related_id"
+            "e.related_id, i.tool_name FROM events e
+             LEFT JOIN approvals a ON a.approval_id = e.related_id
+             LEFT JOIN tool_intents i ON i.intent_id = coalesce(a.intent_id, e.related_id)"
         };
         let mut query = self.connection.prepare(&format!(
-            "SELECT event_id, task_id, schema_version, generation, seq, event_type, created_at, {related} AS related_id
-             FROM events WHERE task_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3"
+            "SELECT e.event_id, e.task_id, e.schema_version, e.generation, e.seq, e.event_type, e.created_at, {source}
+             WHERE e.task_id = ?1 AND e.seq > ?2 ORDER BY e.seq LIMIT ?3"
         ))?;
         let rows = query.query_map(params![task_id, after_seq, EVENT_PAGE_SIZE], |r| {
             Ok(TaskEvent {
@@ -359,6 +362,7 @@ impl TaskStore {
                 event_type: r.get("event_type")?,
                 created_at: r.get("created_at")?,
                 related_id: r.get("related_id")?,
+                tool_name: r.get("tool_name")?,
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)

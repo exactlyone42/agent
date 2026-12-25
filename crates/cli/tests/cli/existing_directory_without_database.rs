@@ -11,6 +11,7 @@ fn existing_directory_without_database_is_refused_for_queries() {
         "{}",
         result.stderr
     );
+    assert_eq!(result.error_code(), "database_unreadable");
     assert!(!case.database().exists());
 }
 

@@ -13,7 +13,7 @@ fn removed_approval_commands_open_no_database() {
         let case = Case::new();
         let result = case.run(command);
         assert_eq!(result.code(), Some(1));
-        assert_eq!(result.stdout, "");
+        assert_eq!(result.error_code(), "invalid_arguments");
         assert!(!case.state().exists());
     });
 }
@@ -36,6 +36,7 @@ fn removed_approval_fields_are_rejected() {
         let task = case.write_task(&request);
         let result = case.run(&["run", task.to_str().unwrap()]);
         assert_eq!(result.code(), Some(1));
+        assert_eq!(result.error_code(), "task_file_invalid");
         assert!(!case.state().exists());
     });
 }

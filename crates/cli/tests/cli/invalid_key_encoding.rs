@@ -20,5 +20,6 @@ fn invalid_key_encoding_fails_before_connection() {
         "{}",
         result.stderr
     );
+    assert_eq!(result.error_code(), "api_key_invalid");
     assert!(!case.root().join("new.txt").exists());
 }

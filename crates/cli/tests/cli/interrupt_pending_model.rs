@@ -1,3 +1,4 @@
+use crate::assert_contract::assert_contract;
 use crate::await_flag::await_flag;
 use crate::case::Case;
 use crate::compile_fixture::compile_fixture;
@@ -66,16 +67,20 @@ fn interrupt_case((already_written, write_failed, signal): (bool, bool, i32)) {
     let outcome = running.finish();
     if signal == libc::SIGKILL {
         assert_eq!(outcome.signal(), Some(libc::SIGKILL));
-        assert_eq!(outcome.stdout, "");
-        let (status, events) = stored_result(&case, &task_id_of(&outcome.stderr));
+        let task_id = task_id_of(&outcome.stderr);
+        assert_eq!(outcome.json()["task_id"], task_id);
+        let (status, events) = stored_result(&case, &task_id);
         assert_eq!(status["recorded_state"], "running");
         assert_eq!(events.len(), if already_written { 4 } else { 1 });
         assert_eq!(status["artifact_created"], Value::Null);
     } else {
         assert_eq!(outcome.code(), Some(130), "{}", outcome.stderr);
-        let report: Value = serde_json::from_str(&outcome.stdout).unwrap();
+        let report = outcome.json();
         assert_eq!(report["state"], "cancelled");
         assert_eq!(report["artifact_created"], already_written);
+        if !already_written {
+            assert_contract("run_cancelled", report.clone());
+        }
         let (status, events) = stored_result(&case, report["task_id"].as_str().unwrap());
         assert_eq!(status["recorded_state"], "cancelled");
         assert_eq!(status["artifact_created"], already_written);

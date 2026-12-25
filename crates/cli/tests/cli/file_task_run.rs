@@ -18,7 +18,7 @@ const CANARY: &str = "test-secret-canary";
 pub struct FileTaskRun {
     name: &'static str,
     exit_code: i32,
-    case: Case,
+    pub case: Case,
     source: PathBuf,
     artifact: PathBuf,
     source_content: String,
@@ -144,13 +144,14 @@ impl FileTaskRun {
         if self.exit_code != 1 {
             return;
         }
-        let message = match self.name {
-            "wrong" => "成果驗證未通過",
-            "receipt_failed" => "任務結果未確認",
-            "write_failed" => "成果未完整寫入",
-            "redirect" | "corrupted_spec" => "模型執行失敗",
-            _ => "沒有可驗證的成果檔案",
+        let (message, code) = match self.name {
+            "wrong" => ("成果驗證未通過", "verification_failed"),
+            "receipt_failed" => ("任務結果未確認", "finish_unconfirmed"),
+            "write_failed" => ("成果未完整寫入", "artifact_incomplete"),
+            "redirect" | "corrupted_spec" => ("模型執行失敗", "model_run_failed"),
+            _ => ("沒有可驗證的成果檔案", "artifact_missing"),
         };
+        assert_eq!(outcome.error_code(), code);
         assert!(outcome.stderr.contains(message), "{}", outcome.stderr);
     }
 
@@ -159,13 +160,12 @@ impl FileTaskRun {
         match self.name {
             "correct" | "review" | "read_limit" | "write_limit" | "source_grew"
             | "duplicate_write" | "reused_call_id" | "broken_arguments" => {
-                let report: Value = serde_json::from_str(&outcome.stdout).unwrap();
                 let artifact = if self.exit_code == 0 {
                     "verified"
                 } else {
                     "awaiting_review"
                 };
-                assert_eq!(report["artifact"], artifact);
+                assert_eq!(outcome.json()["artifact"], artifact);
                 assert_eq!(read(&self.artifact), self.output_content);
                 if self.name == "duplicate_write" {
                     self.check_duplicate_write(requests);
@@ -178,10 +178,7 @@ impl FileTaskRun {
             "existing" => assert_eq!(read(&self.artifact), "keep existing"),
             "existing_equal" => assert_eq!(read(&self.artifact), "ORIGINAL FIXTURE"),
             "write_failed" => assert_eq!(read(&self.artifact), ""),
-            "receipt_failed" => {
-                assert_eq!(outcome.stdout, "");
-                assert_eq!(read(&self.artifact), self.output_content);
-            }
+            "receipt_failed" => assert_eq!(read(&self.artifact), self.output_content),
             _ => assert!(!self.artifact.exists()),
         }
     }

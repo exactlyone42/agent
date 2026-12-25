@@ -1,5 +1,24 @@
 use crate::prelude::*;
 
+pub const EVENT_TYPES: [&str; 16] = [
+    EventKind::Started.as_str(),
+    "approval_requested",
+    EventKind::ApprovalGranted.as_str(),
+    EventKind::ApprovalDenied.as_str(),
+    EventKind::ApprovalExpired.as_str(),
+    EventKind::ApprovalRevoked.as_str(),
+    EventKind::ToolDispatched.as_str(),
+    EventKind::ToolSucceeded.as_str(),
+    EventKind::ToolFailed.as_str(),
+    EventKind::ToolRejected.as_str(),
+    EventKind::ToolOutcomeUnknown.as_str(),
+    TaskState::Succeeded.as_str(),
+    TaskState::NeedsReview.as_str(),
+    TaskState::Failed.as_str(),
+    TaskState::Cancelled.as_str(),
+    TaskState::OutcomeUnknown.as_str(),
+];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum EventKind {
     Started,

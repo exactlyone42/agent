@@ -1,9 +1,9 @@
 use agent_platform_agent::{
-    store::{StoreError, TaskStore},
+    store::{EVENT_TYPES, StoreError, TaskStore},
     task::{ArtifactState, TaskError, TaskReport},
 };
 use rusqlite::Connection;
-use std::{path::PathBuf, time::Instant};
+use std::{collections::BTreeSet, path::PathBuf, time::Instant};
 
 fn database_path() -> PathBuf {
     std::env::temp_dir().join(format!("agent-store-{}.sqlite3", uuid::Uuid::new_v4()))
@@ -118,6 +118,30 @@ fn event_failure_rolls_back_state_and_start() -> Result<(), Box<dyn std::error::
     store.finish(&task_id, 1, &verified())?;
     assert_eq!(store.events(&task_id, 0)?.len(), 2);
     drop(connection);
+    drop(store);
+    std::fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn published_event_types_match_the_database() -> Result<(), Box<dyn std::error::Error>> {
+    let path = database_path();
+    let store = TaskStore::open(&path)?;
+    let table: String = Connection::open(&path)?.query_row(
+        "SELECT sql FROM sqlite_schema WHERE name='events'",
+        [],
+        |r| r.get(0),
+    )?;
+    let accepted = table
+        .split_once("event_type IN (")
+        .and_then(|(_, rest)| rest.split_once(')'))
+        .ok_or("event type list")?
+        .0;
+    let accepted: BTreeSet<_> = accepted
+        .split(',')
+        .map(|name| name.trim().trim_matches('\''))
+        .collect();
+    assert_eq!(accepted, BTreeSet::from(EVENT_TYPES));
     drop(store);
     std::fs::remove_file(path)?;
     Ok(())

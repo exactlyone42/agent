@@ -2,3 +2,4 @@ pub(crate) mod events_command;
 pub(crate) mod help_command;
 pub(crate) mod run_command;
 pub(crate) mod status_command;
+pub(crate) mod version_command;

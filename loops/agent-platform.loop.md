@@ -44,7 +44,7 @@ Protocol version: `1.3.1`。母檔只下指示；每輪只讀母檔加當前 ste
 | P05b | 知識檢索大檔               | P05b-knowledge-wide.md | P05a    | PENDING |
 | P06  | 長期記憶                   | P06-memory.md          | P04     | PENDING |
 | P07  | 電腦操作                   | P07-computer.md        | P04,E01 | PENDING |
-| P09  | 桌面 ADE                   | P09-ade.md             | P04     | PENDING |
+| P09  | 桌面 ADE                   | P09-ade.md             | P04     | RUNNING |
 | P08  | 整體評測                   | P08-eval.md            | P02     | PENDING |
 | P10  | 交接                       | P10-handoff.md         | 全部    | PENDING |
 
@@ -62,6 +62,6 @@ M00、PLE1 已 DONE。
 
 - 已有程式：M1–M3、M8；`scheduler` 未建。
 - 未證明：Windows／macOS、公司 Gateway（非本機）、真人驗收（P02-C9、P03a-I4）、正式發布金鑰（P03a-I2）。
-- 下一步：UI-01（agent-ade 的地基）；CLI-13 等 Windows／macOS 實機
+- 下一步：UI-03（停止、接續、補指令）；CLI-13 等 Windows／macOS 實機
 - owner：單一寫入者
 - checkpoint：agent-platform.checkpoints.jsonl（只經 ~/tools/cash-rule-checkpoint 寫）
